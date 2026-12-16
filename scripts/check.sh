@@ -9,7 +9,8 @@
 set -euo pipefail
 JOBS=${JOBS:-$(nproc)}
 FUNCS=("$@")
-[ ${#FUNCS[@]} -eq 0 ] && FUNCS=(expm1 log1p hypot exp exp2 log log2 log10 cbrt)
+[ ${#FUNCS[@]} -eq 0 ] && FUNCS=(expm1 log1p hypot exp exp2 log log2 log10 cbrt
+  sinh cosh tanh asinh acosh atanh)
 lake build crmath-check
 make -s -C native
 CHECK=.lake/build/bin/crmath-check
@@ -39,6 +40,10 @@ range_of() {
     exp) echo "-746 710" ;;
     exp2) echo "-1076 1025" ;;
     log | log2 | log10) echo "0.99 1.01" ;;
+    sinh | cosh) echo "-720 720" ;;
+    tanh) echo "-20 20" ;;
+    acosh) echo "1 1000" ;;
+    atanh) echo "-1 1" ;;
     *) echo "-1000 1000" ;;
   esac
 }
