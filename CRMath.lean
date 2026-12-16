@@ -24,3 +24,5 @@ public import CRMath.Float32.Tanh
 public import CRMath.Float32.Asinh
 public import CRMath.Float32.Acosh
 public import CRMath.Float32.Atanh
+public import CRMath.Float.Sinh
+public import CRMath.Float.Cosh
