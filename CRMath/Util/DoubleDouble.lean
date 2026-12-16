@@ -22,6 +22,17 @@ namespace CRMath.DoubleDouble
   let z := s - x
   (s, y - z)
 
+/-- Two-sum: `s + e = x + y` exactly, with no condition on the operands (`twosum`). -/
+@[expose, inline] public def twoSum (x y : Float) : Float × Float :=
+  let s := x + y
+  let d := s - x
+  (s, (y - d) + (x + (d - s)))
+
+/-- Sum of two double-doubles using `twoSum` on the high parts (`sum`). -/
+@[expose, inline] public def sumDD (xh xl yh yl : Float) : Float × Float :=
+  let (sh, sl) := twoSum xh yh
+  (sh, (xl + yl) + sl)
+
 /-- Sum of two double-doubles. -/
 @[expose, inline] public def fastSum (xh xl yh yl : Float) : Float × Float :=
   let (sh, sl) := fastTwoSum xh yh
@@ -52,7 +63,8 @@ where
 
 /-- Horner evaluation as in `polyDD` at a double point, with an extra low part `l` added to the
 leading coefficient (`opolyddd`). -/
-@[expose, inline] public def polyDDD (x : Float) (c : FloatArray) (n : Nat) (l : Float) : Float × Float :=
+@[expose, inline] public def polyDDD (x : Float) (c : FloatArray) (n : Nat) (l : Float) :
+    Float × Float :=
   let (ch, l) := fastTwoSum c[2 * (n - 1)]! l
   loop (n - 1) ch (c[2 * (n - 1) + 1]! + l)
 where
@@ -64,6 +76,13 @@ where
     let (ch, cl) := fastSum c[2 * i]! c[2 * i + 1]! ch cl
     loop i ch cl
 
+/-- Horner evaluation as in `polyDD`, with an extra low part `l` added to the leading coefficient
+(`polydd` in some CORE-MATH files). -/
+@[expose, inline] public def polyDDL (xh xl : Float) (c : FloatArray) (n : Nat) (l : Float) :
+    Float × Float :=
+  let (ch, l) := fastTwoSum c[2 * (n - 1)]! l
+  polyDD.loop xh xl c (n - 1) ch (c[2 * (n - 1) + 1]! + l)
+
 /-- `0x1.8p52`, used to round to an integer with an addition. -/
 @[expose, inline] public def roundMagic : Float := Float.ofBits 0x4338000000000000
 
@@ -72,6 +91,10 @@ where
 @[expose, inline] public def roundEvenInt (y : Float) : Float × Int64 :=
   let s := y + roundMagic
   (s - roundMagic, (s.toBits - 0x4338000000000000).toInt64)
+
+/-- Exact conversion of an `Int64` with `|i| ≤ 2 ^ 53` to `Float`. -/
+@[expose, inline] public def ofInt64 (i : Int64) : Float :=
+  if i < 0 then -(0 - i).toUInt64.toFloat else i.toUInt64.toFloat
 
 /-- `x * 2 ^ i` by adding `i` to the exponent field; requires the result to be normal
 (`as_ldexp`). -/

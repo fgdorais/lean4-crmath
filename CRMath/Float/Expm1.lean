@@ -17,20 +17,26 @@ Only round-to-nearest-even is supported, and errno/exception flags are not model
 namespace CRMath.Expm1
 open DoubleDouble
 
-/-- Exceptional inputs and their correctly rounded results (`db` in the C code). -/
+/-- Exceptional inputs, sorted by encoding, whose results get a final correction (`db`). -/
 @[expose] public def db : Array UInt64 := #[
-    (hexf!"0x1.e923c188ea79bp-4").toBits, (hexf!"0x1.1a0408712e00ap-2").toBits, (hexf!"0x1.1c38132777b26p-2").toBits,
-    (hexf!"0x1.27f4980d511ffp-2").toBits, (hexf!"0x1.8172a0e02f90ep-2").toBits, (hexf!"0x1.8bbe2fb45c151p-2").toBits,
-    (hexf!"0x1.bcab27d05abdep-2").toBits, (hexf!"0x1.005ae04256babp-1").toBits, (hexf!"0x1.accfbe46b4efp-1").toBits,
-    (hexf!"0x1.d086543694c5ap-1").toBits, (hexf!"0x1.273c188aa7b14p+2").toBits, (hexf!"0x1.83d4bcdebb3f4p+2").toBits,
-    (hexf!"0x1.08f51434652c3p+4").toBits, (hexf!"0x1.1d5c2daebe367p+4").toBits, (hexf!"0x1.c44ce0d716a1ap+4").toBits,
-    (hexf!"0x1.2ee70220fb1c5p+5").toBits, (hexf!"0x1.89d56a0c38e6fp+5").toBits, (hexf!"0x1.7a60ee15e3e9dp+6").toBits,
-    (hexf!"0x1.1f0da93354198p+7").toBits, (hexf!"0x1.54cd1fea7663ap+7").toBits, (hexf!"0x1.556c678d5e976p+7").toBits,
-    (hexf!"0x1.2da9e5e6af0bp+8").toBits, (hexf!"0x1.9e7b643238a14p+8").toBits, (hexf!"0x1.d6479eba7c971p+8").toBits,
-    (hexf!"0x1.0bc04af1b09f5p+9").toBits, (hexf!"-0x1.ab86cb1743b75p-4").toBits, (hexf!"-0x1.119aae6072d39p-2").toBits,
-    (hexf!"-0x1.175693a03b59p-2").toBits, (hexf!"-0x1.474d4de7c14bbp-2").toBits, (hexf!"-0x1.789d025948efap-2").toBits,
-    (hexf!"-0x1.82b5dfaf59b4cp-2").toBits, (hexf!"-0x1.9d871e078ebcep-2").toBits, (hexf!"-0x1.1397add4538acp-1").toBits,
-    (hexf!"-0x1.22e24fa3d5cf9p-1").toBits, (hexf!"-0x1.dc2b5df1f7d3dp-1").toBits, (hexf!"-0x1.0a54d87783d6fp+0").toBits,
+    (hexf!"0x1.e923c188ea79bp-4").toBits, (hexf!"0x1.1a0408712e00ap-2").toBits,
+    (hexf!"0x1.1c38132777b26p-2").toBits, (hexf!"0x1.27f4980d511ffp-2").toBits,
+    (hexf!"0x1.8172a0e02f90ep-2").toBits, (hexf!"0x1.8bbe2fb45c151p-2").toBits,
+    (hexf!"0x1.bcab27d05abdep-2").toBits, (hexf!"0x1.005ae04256babp-1").toBits,
+    (hexf!"0x1.accfbe46b4efp-1").toBits, (hexf!"0x1.d086543694c5ap-1").toBits,
+    (hexf!"0x1.273c188aa7b14p+2").toBits, (hexf!"0x1.83d4bcdebb3f4p+2").toBits,
+    (hexf!"0x1.08f51434652c3p+4").toBits, (hexf!"0x1.1d5c2daebe367p+4").toBits,
+    (hexf!"0x1.c44ce0d716a1ap+4").toBits, (hexf!"0x1.2ee70220fb1c5p+5").toBits,
+    (hexf!"0x1.89d56a0c38e6fp+5").toBits, (hexf!"0x1.7a60ee15e3e9dp+6").toBits,
+    (hexf!"0x1.1f0da93354198p+7").toBits, (hexf!"0x1.54cd1fea7663ap+7").toBits,
+    (hexf!"0x1.556c678d5e976p+7").toBits, (hexf!"0x1.2da9e5e6af0bp+8").toBits,
+    (hexf!"0x1.9e7b643238a14p+8").toBits, (hexf!"0x1.d6479eba7c971p+8").toBits,
+    (hexf!"0x1.0bc04af1b09f5p+9").toBits, (hexf!"-0x1.ab86cb1743b75p-4").toBits,
+    (hexf!"-0x1.119aae6072d39p-2").toBits, (hexf!"-0x1.175693a03b59p-2").toBits,
+    (hexf!"-0x1.474d4de7c14bbp-2").toBits, (hexf!"-0x1.789d025948efap-2").toBits,
+    (hexf!"-0x1.82b5dfaf59b4cp-2").toBits, (hexf!"-0x1.9d871e078ebcep-2").toBits,
+    (hexf!"-0x1.1397add4538acp-1").toBits, (hexf!"-0x1.22e24fa3d5cf9p-1").toBits,
+    (hexf!"-0x1.dc2b5df1f7d3dp-1").toBits, (hexf!"-0x1.0a54d87783d6fp+0").toBits,
     (hexf!"-0x1.2a9cad9998262p+0").toBits, (hexf!"-0x1.e42a2abb1bf0fp+0").toBits]
 
 /-- Final correction for the exceptional inputs (`as_expm1_database`). -/
