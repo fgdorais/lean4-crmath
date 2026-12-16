@@ -18,3 +18,15 @@ public import CRMath.Float.Exp2
 public import CRMath.Float.Log2
 public import CRMath.Float.Log
 public import CRMath.Float.Log10
+public import CRMath.Float32.Sinh
+public import CRMath.Float32.Cosh
+public import CRMath.Float32.Tanh
+public import CRMath.Float32.Asinh
+public import CRMath.Float32.Acosh
+public import CRMath.Float32.Atanh
+public import CRMath.Float.Sinh
+public import CRMath.Float.Cosh
+public import CRMath.Float.Tanh
+public import CRMath.Float.Asinh
+public import CRMath.Float.Acosh
+public import CRMath.Float.Atanh

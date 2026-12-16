@@ -4,7 +4,7 @@ CC ?= cc
 CFLAGS ?= -O2
 CM = core-math
 
-UNARY = expm1 log1p exp exp2 log log2 log10 cbrt
+UNARY = expm1 log1p exp exp2 log log2 log10 cbrt sinh cosh tanh asinh acosh atanh
 
 all: $(UNARY:%=ref64-%) $(UNARY:%=hash32-%) ref64-hypot ref32-hypot
 

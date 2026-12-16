@@ -25,6 +25,8 @@ specially in C (`hypot ±∞ sNaN` is NaN there) sees a quiet NaN here.
 | `crExp`, `crExp2` | ✓ | ✓ |
 | `crLog`, `crLog2`, `crLog10` | ✓ | ✓ |
 | `crCbrt` | ✓ | ✓ |
+| `crSinh`, `crCosh`, `crTanh` | ✓ | ✓ |
+| `crAsinh`, `crAcosh`, `crAtanh` | ✓ | ✓ |
 
 This is a cell of the Batteries Cell Network: it is kept compatible with
 [Batteries](https://github.com/leanprover-community/batteries) and the other cells.
