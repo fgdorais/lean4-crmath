@@ -17,7 +17,9 @@ Compares the ports with reference results. See `scripts/check.sh`.
 
 /-- Unary `Float` functions by name. -/
 def unary64 : List (String × (Float → Float)) :=
-  [("expm1", Float.crExpm1), ("log1p", Float.crLog1p)]
+  [("expm1", Float.crExpm1), ("log1p", Float.crLog1p), ("cbrt", Float.crCbrt), ("exp", Float.crExp),
+   ("exp2", Float.crExp2), ("log", Float.crLog), ("log2", Float.crLog2),
+   ("log10", Float.crLog10)]
 
 /-- Binary `Float` functions by name. -/
 def binary64 : List (String × (Float → Float → Float)) :=
@@ -29,7 +31,9 @@ def binary32 : List (String × (Float32 → Float32 → Float32)) :=
 
 /-- Unary `Float32` functions by name. -/
 def unary32 : List (String × (Float32 → Float32)) :=
-  [("expm1", Float32.crExpm1), ("log1p", Float32.crLog1p)]
+  [("expm1", Float32.crExpm1), ("log1p", Float32.crLog1p), ("cbrt", Float32.crCbrt),
+   ("exp", Float32.crExp), ("exp2", Float32.crExp2), ("log", Float32.crLog),
+   ("log2", Float32.crLog2), ("log10", Float32.crLog10)]
 
 def hexVal (s : String) : UInt64 :=
   s.foldl (init := 0) fun n c =>
