@@ -26,3 +26,4 @@ public import CRMath.Float32.Acosh
 public import CRMath.Float32.Atanh
 public import CRMath.Float.Sinh
 public import CRMath.Float.Cosh
+public import CRMath.Float.Tanh
