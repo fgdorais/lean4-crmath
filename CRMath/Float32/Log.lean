@@ -4,7 +4,7 @@ Dorais. Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
 
 /-!

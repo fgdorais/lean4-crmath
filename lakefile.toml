@@ -13,5 +13,5 @@ root = "tools.Check"
 
 [[require]]
 name = "batteries"
-git = "https://github.com/leanprover-community/batteries"
-rev = "main"
+git = "https://github.com/fgdorais/batteries"
+rev = "claude/project-thread-lvkfjs"
