@@ -20,7 +20,8 @@ def unary64 : List (String × (Float → Float)) :=
   [("expm1", Float.crExpm1), ("log1p", Float.crLog1p), ("cbrt", Float.crCbrt), ("exp", Float.crExp),
    ("exp2", Float.crExp2), ("log", Float.crLog), ("log2", Float.crLog2),
    ("log10", Float.crLog10), ("sinh", Float.crSinh),
-   ("cosh", Float.crCosh), ("tanh", Float.crTanh)]
+   ("cosh", Float.crCosh), ("tanh", Float.crTanh),
+   ("asinh", Float.crAsinh)]
 
 /-- Binary `Float` functions by name. -/
 def binary64 : List (String × (Float → Float → Float)) :=
