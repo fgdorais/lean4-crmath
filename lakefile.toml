@@ -1,0 +1,17 @@
+name = "crmath"
+defaultTargets = ["CRMath", "CRMathTest"]
+
+[[lean_lib]]
+name = "CRMath"
+
+[[lean_lib]]
+name = "CRMathTest"
+
+[[lean_exe]]
+name = "crmath-check"
+root = "tools.Check"
+
+[[require]]
+name = "batteries"
+git = "https://github.com/leanprover-community/batteries"
+rev = "main"

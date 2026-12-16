@@ -1,0 +1,57 @@
+/-
+Copyright (c) 2026 François G. Dorais. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+/-!
+# `Float32` ↔ `Float` conversions
+
+Core's `Float32.toFloat` and `Float.toFloat32` are opaque, so they don't reduce in the kernel.
+These versions work on the bits, using only modeled operations. `Float32.toFloatExact` is exact,
+and `Float.toFloat32RN` rounds to nearest even. Both agree with IEEE 754 conversions, except
+that NaN payloads are not preserved.
+-/
+
+namespace CRMath
+
+/-- Exact conversion from `Float32` to `Float`. -/
+@[expose, inline] public def Float32.toFloatExact (x : Float32) : Float :=
+  let b := x.toBits.toUInt64
+  let s := (b >>> 31) <<< 63
+  let e := (b >>> 23) &&& 0xff
+  let m := b &&& 0x7fffff
+  if e == 0xff then
+    Float.ofBits (if m == 0 then s ||| 0x7ff0000000000000 else 0x7ff8000000000000)
+  else if e == 0 then
+    -- zero or subnormal: `m * 2 ^ -149` is exact in binary64, as is the product
+    let r := m.toFloat * Float.ofBits 0x36a0000000000000 -- 2 ^ -149
+    Float.ofBits (s ||| r.toBits)
+  else
+    Float.ofBits (s ||| ((e + 896) <<< 52) ||| (m <<< 29))
+
+/-- Conversion from `Float` to `Float32`, rounding to nearest even. -/
+@[expose, inline] public def Float.toFloat32RN (x : Float) : Float32 :=
+  let b := x.toBits
+  let s := ((b >>> 63) <<< 31).toUInt32
+  let e := (b >>> 52) &&& 0x7ff
+  let m := b &&& 0xfffffffffffff
+  if e == 0x7ff then
+    Float32.ofBits (if m == 0 then s ||| 0x7f800000 else 0x7fc00000)
+  else if e < 873 then -- |x| < 2 ^ -150: rounds to zero
+    Float32.ofBits s
+  else if e > 1150 then -- |x| ≥ 2 ^ 128: overflows
+    Float32.ofBits (s ||| 0x7f800000)
+  else
+    let M := m ||| 0x10000000000000 -- 53-bit significand
+    -- `shift` bits are dropped: 29 for normal results, more for subnormal ones
+    let (shift, base) : UInt64 × UInt64 :=
+      if e ≥ 897 then (29, (e - 897) <<< 23) else (29 + (897 - e), 0)
+    let q := M >>> shift
+    let r := M &&& ((1 <<< shift) - 1)
+    let half := 1 <<< (shift - 1)
+    let q := if r > half || (r == half && q &&& 1 == 1) then q + 1 else q
+    -- a carry out of the significand correctly bumps the exponent (possibly to infinity)
+    Float32.ofBits (s ||| (base + q).toUInt32)
+
+end CRMath
