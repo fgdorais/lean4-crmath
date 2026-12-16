@@ -17,7 +17,7 @@ Compares the ports with reference results. See `scripts/check.sh`.
 
 /-- Unary `Float` functions by name. -/
 def unary64 : List (String × (Float → Float)) :=
-  [("expm1", Float.crExpm1), ("log1p", Float.crLog1p)]
+  [("expm1", Float.crExpm1), ("log1p", Float.crLog1p), ("cbrt", Float.crCbrt), ("exp", Float.crExp), ("exp2", Float.crExp2)]
 
 /-- Binary `Float` functions by name. -/
 def binary64 : List (String × (Float → Float → Float)) :=
