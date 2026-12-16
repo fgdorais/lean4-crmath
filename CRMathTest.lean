@@ -8,3 +8,9 @@ import CRMathTest.Cbrt
 import CRMathTest.Log
 import CRMathTest.Log2
 import CRMathTest.Log10
+import CRMathTest.Sinh
+import CRMathTest.Cosh
+import CRMathTest.Tanh
+import CRMathTest.Asinh
+import CRMathTest.Acosh
+import CRMathTest.Atanh
