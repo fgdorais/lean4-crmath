@@ -15,3 +15,6 @@ public import CRMath.Float32.Cbrt
 public import CRMath.Float.Cbrt
 public import CRMath.Float.Exp
 public import CRMath.Float.Exp2
+public import CRMath.Float.Log2
+public import CRMath.Float.Log
+public import CRMath.Float.Log10
