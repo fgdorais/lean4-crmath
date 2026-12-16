@@ -54,4 +54,21 @@ namespace CRMath
     -- a carry out of the significand correctly bumps the exponent (possibly to infinity)
     Float32.ofBits (s ||| (base + q).toUInt32)
 
+/-- Number of leading zero bits of a nonzero `UInt32`. -/
+@[expose, inline] public def clz32 (x : UInt32) : UInt32 := 31 - x.toNat.log2.toUInt32
+
+/-- Exact conversion of an `Int32` to `Float`. -/
+@[expose, inline] public def ofInt32 (i : Int32) : Float :=
+  if i < 0 then -(0 - i.toInt64).toUInt64.toFloat else i.toUInt32.toFloat
+
+/-- Special values of the logarithms on `Float32`: `±0 ↦ -∞`, `+∞ ↦ +∞`, NaN ↦ NaN, and
+negative ↦ NaN (`as_special` in CORE-MATH's `logf`, `log2f` and `log10f`). -/
+@[expose] public def logSpecial32 (x : Float32) : Float32 :=
+  let ux := x.toBits
+  let ax := ux <<< 1
+  if ax == 0 then -1.0 / 0.0
+  else if ux == 0x7f800000 then x
+  else if ax > 0xff000000 then x + x
+  else 0.0 / 0.0
+
 end CRMath

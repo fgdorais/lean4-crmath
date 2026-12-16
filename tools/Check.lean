@@ -29,7 +29,7 @@ def binary32 : List (String × (Float32 → Float32 → Float32)) :=
 
 /-- Unary `Float32` functions by name. -/
 def unary32 : List (String × (Float32 → Float32)) :=
-  [("expm1", Float32.crExpm1), ("log1p", Float32.crLog1p)]
+  [("expm1", Float32.crExpm1), ("log1p", Float32.crLog1p), ("exp", Float32.crExp), ("exp2", Float32.crExp2), ("log", Float32.crLog), ("log2", Float32.crLog2), ("log10", Float32.crLog10), ("cbrt", Float32.crCbrt)]
 
 def hexVal (s : String) : UInt64 :=
   s.foldl (init := 0) fun n c =>
