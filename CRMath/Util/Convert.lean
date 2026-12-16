@@ -54,6 +54,14 @@ namespace CRMath
     -- a carry out of the significand correctly bumps the exponent (possibly to infinity)
     Float32.ofBits (s ||| (base + q).toUInt32)
 
+/-- `copysignf`: the magnitude of `x` with the sign of `y`. -/
+@[expose, inline] public def copySign32 (x y : Float32) : Float32 :=
+  Float32.ofBits ((x.toBits &&& 0x7fffffff) ||| (y.toBits &&& 0x80000000))
+
+/-- `copysign`: the magnitude of `x` with the sign of `y`. -/
+@[expose, inline] public def copySign (x y : Float) : Float :=
+  Float.ofBits ((x.toBits &&& 0x7fffffffffffffff) ||| (y.toBits &&& 0x8000000000000000))
+
 /-- Number of leading zero bits of a nonzero `UInt32`. -/
 @[expose, inline] public def clz32 (x : UInt32) : UInt32 := 31 - x.toNat.log2.toUInt32
 

@@ -33,7 +33,9 @@ def binary32 : List (String × (Float32 → Float32 → Float32)) :=
 def unary32 : List (String × (Float32 → Float32)) :=
   [("expm1", Float32.crExpm1), ("log1p", Float32.crLog1p), ("cbrt", Float32.crCbrt),
    ("exp", Float32.crExp), ("exp2", Float32.crExp2), ("log", Float32.crLog),
-   ("log2", Float32.crLog2), ("log10", Float32.crLog10)]
+   ("log2", Float32.crLog2), ("log10", Float32.crLog10), ("sinh", Float32.crSinh),
+   ("cosh", Float32.crCosh), ("tanh", Float32.crTanh), ("asinh", Float32.crAsinh),
+   ("acosh", Float32.crAcosh), ("atanh", Float32.crAtanh)]
 
 def hexVal (s : String) : UInt64 :=
   s.foldl (init := 0) fun n c =>

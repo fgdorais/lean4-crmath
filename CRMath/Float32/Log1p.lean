@@ -56,10 +56,6 @@ namespace CRMath.Log1pf
     hexf!"0x1.ffffffe1eac82p-1", hexf!"-0x1.ffffff7da1724p-2", hexf!"0x1.5564d8fa59d0cp-2",
     hexf!"-0x1.001219d3dba2ap-2"]⟩
 
-/-- `copysignf`. -/
-@[expose, inline] public def copySign32 (x y : Float32) : Float32 :=
-  Float32.ofBits ((x.toBits &&& 0x7fffffff) ||| (y.toBits &&& 0x80000000))
-
 end CRMath.Log1pf
 
 open CRMath CRMath.Log1pf DoubleDouble in
