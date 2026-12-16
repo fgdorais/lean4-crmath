@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Compares the ports with CORE-MATH's C code (vendored in native/core-math), bit for bit except
+# NaN payloads (Lean canonicalizes NaNs):
+#  - unary Float functions: CORE-MATH's hard-to-round cases plus 5M random inputs;
+#  - unary Float32 functions: all 2^32 inputs, compared by block hashes;
+#  - binary functions: the hard cases (Float) plus millions of random pairs;
+#  - the mpmath test vectors in test/vectors.
+# Usage: scripts/check.sh [FUNCTION...]   (default: all). Needs a C compiler and python3.
+set -euo pipefail
+JOBS=${JOBS:-$(nproc)}
+FUNCS=("$@")
+[ ${#FUNCS[@]} -eq 0 ] && FUNCS=(expm1 log1p hypot)
+lake build crmath-check
+make -s -C native
+CHECK=.lake/build/bin/crmath-check
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+# compare W INPUTS C_OUT LEAN_OUT: mismatches other than NaN against NaN
+compare() {
+  paste -d' ' "$2" "$3" "$4" | python3 -c '
+import sys
+w = int(sys.argv[1]); mask = (1 << (w - 1)) - 1; inf = 0x7ff << 52 if w == 64 else 0xff << 23
+n = bad = 0
+for line in sys.stdin:
+    *x, c, l = line.split(); n += 1
+    c, l = int(c, 16), int(l, 16)
+    if c != l and not ((c & mask) > inf and (l & mask) > inf):
+        bad += 1
+        if bad <= 10: print("MISMATCH", *x, "C:", "%X" % c, "Lean:", "%X" % l)
+print(f"{n} inputs, {bad} mismatches")
+sys.exit(bad > 0)' "$1"
+}
+
+range_of() {
+  case $1 in
+    expm1) echo "-50 720" ;;
+    log1p) echo "-1 1000" ;;
+    *) echo "-1000 1000" ;;
+  esac
+}
+
+for f in "${FUNCS[@]}"; do
+  echo "== $f"
+  for w in 64 32; do
+    v=test/vectors/f${w}_$f.txt.gz
+    if [ -f "$v" ]; then
+      zcat "$v" > "$TMP/v"
+      if [ $w = 64 ]; then $CHECK vec $f "$TMP/v"; else $CHECK vec32 $f "$TMP/v"; fi
+    fi
+  done
+  if [ -f native/core-math/binary64/$f/$f.wc ] && [ "$f" != hypot ]; then
+    echo "Float: hard cases + random inputs"
+    python3 scripts/gen_inputs64.py native/core-math/binary64/$f/$f.wc $(range_of $f) > "$TMP/in"
+    native/ref64-$f < "$TMP/in" > "$TMP/c"
+    $CHECK bits $f < "$TMP/in" > "$TMP/l"
+    compare 64 "$TMP/in" "$TMP/c" "$TMP/l"
+    echo "Float32: all 2^32 inputs ($JOBS jobs)"
+    per=$(( (4096 + JOBS - 1) / JOBS ))
+    for ((k = 0; k < JOBS; k++)); do
+      a=$((k * per)); b=$(( (k + 1) * per < 4096 ? (k + 1) * per : 4096 ))
+      $CHECK hash32 $f $a $b > "$TMP/l32.$k" &
+      native/hash32-$f $a $b > "$TMP/c32.$k" &
+    done
+    wait
+    for ((k = 0; k < JOBS; k++)); do cat "$TMP/l32.$k"; done > "$TMP/l32"
+    for ((k = 0; k < JOBS; k++)); do cat "$TMP/c32.$k"; done > "$TMP/c32"
+    if cmp -s "$TMP/l32" "$TMP/c32"; then echo "all 2^32 inputs identical"
+    else echo "MISMATCH in blocks:"; diff "$TMP/l32" "$TMP/c32" | grep '^<' | head; exit 1; fi
+  else
+    echo "Float: hard cases + random pairs"
+    python3 scripts/gen_inputs64_2.py native/core-math/binary64/$f/$f.wc > "$TMP/in"
+    native/ref64-$f < "$TMP/in" > "$TMP/c"
+    $CHECK bits $f < "$TMP/in" > "$TMP/l"
+    compare 64 "$TMP/in" "$TMP/c" "$TMP/l"
+    echo "Float32: random pairs"
+    python3 scripts/gen_inputs32_2.py 2000000 > "$TMP/in"
+    native/ref32-$f < "$TMP/in" > "$TMP/c"
+    $CHECK bits32 $f < "$TMP/in" > "$TMP/l"
+    compare 32 "$TMP/in" "$TMP/c" "$TMP/l"
+  fi
+done
