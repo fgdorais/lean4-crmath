@@ -56,7 +56,7 @@ open CRMath CRMath.Tanhf in
       let x2 := x * x
       Float32.fma x (hexf32!"-0x1.555556p-2" * x2) x
   else if ux <<< 1 > (0x41102cb3 : UInt32) <<< 1 then -- |x| > 0x1.205966p+3
-    copySign32 1.0 x - copySign32 hexf32!"0x1p-25" x
+    Float32.copySign 1.0 x - Float32.copySign hexf32!"0x1p-25" x
   else
     let z := Float32.toFloatExact x
     let z2 := z * z

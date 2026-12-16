@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Batteries.Data.Float.Bits
+
 /-!
 # `Float32` ↔ `Float` conversions
 
@@ -53,21 +55,6 @@ namespace CRMath
     let q := if r > half || (r == half && q &&& 1 == 1) then q + 1 else q
     -- a carry out of the significand correctly bumps the exponent (possibly to infinity)
     Float32.ofBits (s ||| (base + q).toUInt32)
-
-/-- `copysignf`: the magnitude of `x` with the sign of `y`. -/
-@[expose, inline] public def copySign32 (x y : Float32) : Float32 :=
-  Float32.ofBits ((x.toBits &&& 0x7fffffff) ||| (y.toBits &&& 0x80000000))
-
-/-- `copysign`: the magnitude of `x` with the sign of `y`. -/
-@[expose, inline] public def copySign (x y : Float) : Float :=
-  Float.ofBits ((x.toBits &&& 0x7fffffffffffffff) ||| (y.toBits &&& 0x8000000000000000))
-
-/-- Number of leading zero bits of a nonzero `UInt32`. -/
-@[expose, inline] public def clz32 (x : UInt32) : UInt32 := 31 - x.toNat.log2.toUInt32
-
-/-- Exact conversion of an `Int32` to `Float`. -/
-@[expose, inline] public def ofInt32 (i : Int32) : Float :=
-  if i < 0 then -(0 - i.toInt64).toUInt64.toFloat else i.toUInt32.toFloat
 
 /-- Special values of the logarithms on `Float32`: `±0 ↦ -∞`, `+∞ ↦ +∞`, NaN ↦ NaN, and
 negative ↦ NaN (`as_special` in CORE-MATH's `logf`, `log2f` and `log10f`). -/

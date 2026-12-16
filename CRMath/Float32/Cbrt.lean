@@ -40,7 +40,7 @@ open CRMath CRMath.Cbrtf in
   else
   let (au, e) := -- normalize subnormals
     if au < 0x1000000 then
-      let nz := clz32 au - 7
+      let nz := 31 - au.log2 - 7
       (au <<< nz, e - (nz - 1))
     else (au, e)
   let mant := au &&& 0xffffff

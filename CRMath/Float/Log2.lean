@@ -254,7 +254,7 @@ where
 @[expose] public def accurate (x a : Float) : Float :=
   let (m, e) := normalize x.toBits
   let tf := Float.ofBits (m ||| 0x3ff0000000000000)
-  let ed := ofInt64 e
+  let ed := e.toFloat
   let v := a - ed + hexf!"0x1.00008p+0"
   let i := (v.toBits - 0x3ff0000000000000) >>> 36
   let i1 := (i >>> 12).toNat
@@ -302,9 +302,9 @@ open CRMath CRMath.Log2 DoubleDouble in
     else x -- +∞
   else
   let (m, e) := normalize u
-  if m == 0 then ofInt64 e
+  if m == 0 then e.toFloat
   else
-  let ed := ofInt64 e
+  let ed := e.toFloat
   let i := (m >>> 47).toNat
   let d := m &&& 0x00007fffffffffff
   let j := (m + (b0[i]! <<< 33) + b1[i]!.toUInt64 * (d >>> 16)) >>> 42

@@ -98,10 +98,10 @@ open CRMath CRMath.Log10f in
   else
   let ux := -- normalize subnormals (the exponent field wraps below zero)
     if ux < 0x800000 then
-      let n := clz32 ux - 8
+      let n := 31 - ux.log2 - 8
       (ux <<< n) - (n <<< 23)
     else ux
-  let e := ofInt32 ((ux.toInt32 >>> 23) - 127)
+  let e := ((ux.toInt32 >>> 23) - 127).toFloat
   let m := ux &&& 0x7fffff
   let j := ((m + 0x10000) >>> 17).toNat
   let z := Float.ofBits ((m.toUInt64 <<< 29) ||| 0x3ff0000000000000) * tr[j]! - 1

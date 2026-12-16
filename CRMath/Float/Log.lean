@@ -374,7 +374,7 @@ open DoubleDouble
   let ph := ph * z2
   let log2h := hexf!"0x1.62e42fefa38p-1"
   let log2l := hexf!"0x1.ef35793c7673p-45"
-  let ee := ofInt64 e
+  let ee := e.toFloat
   let (h, l) := fastTwoSum (Float.fma ee log2h l1) z
   let l := ph + (l + l2)
   (h, Float.fma ee log2l l)

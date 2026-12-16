@@ -85,10 +85,10 @@ open CRMath CRMath.Log2f in
   else
   let ux := -- normalize subnormals (the exponent field wraps below zero)
     if ux < 0x800000 then
-      let n := clz32 ux - 8
+      let n := 31 - ux.log2 - 8
       (ux <<< n) - (n <<< 23)
     else ux
-  let e := ofInt32 ((ux.toInt32 >>> 23) - 0x7f)
+  let e := ((ux.toInt32 >>> 23) - 0x7f).toFloat
   let m := ux &&& 0x7fffff
   if m == 0 then Float.toFloat32RN e
   else

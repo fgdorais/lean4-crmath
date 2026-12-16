@@ -23,17 +23,9 @@ namespace CRMath.Acosh
 
 open DoubleDouble
 
-/-- Two-sum in the form of `acosh.c` (`twosum`, Algorithm 4.4 of the Handbook of
-Floating-Point Arithmetic). -/
-@[expose, inline] public def twoSum (a b : Float) : Float × Float :=
-  let s := a + b
-  let a' := s - b
-  let b' := s - a'
-  (s, (a - a') + (b - b'))
-
 /-- Sum of two double-doubles (`adddd` of `acosh.c`). -/
 @[expose, inline] public def addDD (xh xl ch cl : Float) : Float × Float :=
-  let (s, l) := twoSum xh ch
+  let (s, l) := Float.twoSum xh ch
   (s, l + (xl + cl))
 
 /-- Coefficients of `as_acosh_one` (pairs `(high, low)`). -/
@@ -98,7 +90,7 @@ where
   let tz := zh.toBits
   let e : Int64 := (tz >>> 52).toInt64 - 0x3ff + huge
   let tf := Float.ofBits ((tz &&& (0xfffffffffffff : UInt64)) ||| ((0x3ff : UInt64) <<< 52))
-  let ed := ofInt64 e
+  let ed := e.toFloat
   let ((th, tl), (l0, l1, l2), (_, el1, el2)) := Asinh.refineTables a ed
   let dh := th * tf
   let dl := Float.fma th tf (-dh)
@@ -191,7 +183,7 @@ open CRMath CRMath.Acosh in
         let z := 1.0 / (x * x)
         (ix, 0x3fe, c5[0]! + z * c5[1]!, hexf!"0x1.99p-63")
       else (ix, 0x3fe, 0, hexf!"0x1.b2p-63")
-    let ed := DoubleDouble.ofInt64 ((t >>> 52).toInt64 - off.toInt64)
+    let ed := ((t >>> 52).toInt64 - off.toInt64).toFloat
     let (dx, f, lh, l1lo, l2lo) := Asinh.logFast (t &&& 0xfffffffffffff)
     let lh := lh + hexf!"0x1.62e42fefa38p-1" * ed
     let t1 := hexf!"0x1.ef35793c7673p-45" * ed + (l1lo + l2lo)

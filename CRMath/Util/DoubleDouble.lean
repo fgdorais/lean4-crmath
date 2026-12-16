@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Batteries.Data.Float.ErrorFree
+
 /-!
 # Double-double helpers
 
@@ -22,15 +24,9 @@ namespace CRMath.DoubleDouble
   let z := s - x
   (s, y - z)
 
-/-- Two-sum: `s + e = x + y` exactly, with no condition on the operands (`twosum`). -/
-@[expose, inline] public def twoSum (x y : Float) : Float × Float :=
-  let s := x + y
-  let d := s - x
-  (s, (y - d) + (x + (d - s)))
-
-/-- Sum of two double-doubles using `twoSum` on the high parts (`sum`). -/
+/-- Sum of two double-doubles using `Float.twoSum` on the high parts (`sum`). -/
 @[expose, inline] public def sumDD (xh xl yh yl : Float) : Float × Float :=
-  let (sh, sl) := twoSum xh yh
+  let (sh, sl) := Float.twoSum xh yh
   (sh, (xl + yl) + sl)
 
 /-- Sum of two double-doubles. -/
@@ -91,10 +87,6 @@ where
 @[expose, inline] public def roundEvenInt (y : Float) : Float × Int64 :=
   let s := y + roundMagic
   (s - roundMagic, (s.toBits - 0x4338000000000000).toInt64)
-
-/-- Exact conversion of an `Int64` with `|i| ≤ 2 ^ 53` to `Float`. -/
-@[expose, inline] public def ofInt64 (i : Int64) : Float :=
-  if i < 0 then -(0 - i).toUInt64.toFloat else i.toUInt64.toFloat
 
 /-- `x * 2 ^ i` by adding `i` to the exponent field; requires the result to be normal
 (`as_ldexp`). -/
