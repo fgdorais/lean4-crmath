@@ -22,6 +22,9 @@ specially in C (`hypot ±∞ sNaN` is NaN there) sees a quiet NaN here.
 | `crExpm1` | ✓ | ✓ |
 | `crLog1p` | ✓ | ✓ |
 | `crHypot` | ✓ | ✓ |
+| `crExp`, `crExp2` | ✓ | ✓ |
+| `crLog`, `crLog2`, `crLog10` | ✓ | ✓ |
+| `crCbrt` | ✓ | ✓ |
 
 This is a cell of the Batteries Cell Network: it is kept compatible with
 [Batteries](https://github.com/leanprover-community/batteries) and the other cells.

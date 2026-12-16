@@ -4,7 +4,9 @@ CC ?= cc
 CFLAGS ?= -O2
 CM = core-math
 
-all: ref64-expm1 hash32-expm1 ref64-log1p hash32-log1p ref64-hypot ref32-hypot
+UNARY = expm1 log1p exp exp2 log log2 log10 cbrt
+
+all: $(UNARY:%=ref64-%) $(UNARY:%=hash32-%) ref64-hypot ref32-hypot
 
 ref64-%: ref64.c $(CM)/binary64/%/*.c
 	$(CC) $(CFLAGS) -DFN=cr_$* -o $@ ref64.c $(CM)/binary64/$*/$*.c -lm
