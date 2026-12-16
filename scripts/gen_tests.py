@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Regenerates the sampled test files CRMathTest/{Log1p,Hypot}.lean, with expected results from
-CORE-MATH's C code. Run `make -C native` first. Usage: scripts/gen_tests.py"""
+"""Regenerates the sampled test files CRMathTest/<Fn>.lean, with expected results from CORE-MATH's
+C code (`crExpm1` is tested against the mpmath vectors instead). Run `make -C native` first.
+Usage: scripts/gen_tests.py"""
 import random, struct, subprocess, tempfile, os
 
 random.seed(3)
@@ -118,3 +119,67 @@ example : (Float32.crHypot 3.0 4.0).toBits = (5.0 : Float32).toBits := by decide
 end CRMathTest.Hypot
 '''
 open('CRMathTest/Hypot.lean', 'w').write(src)
+
+# Inputs (bit patterns) on which CORE-MATH's fast path fails, for kernel reductions of the accurate
+# path (found by instrumenting the C code).
+ACCURATE = {
+    'exp': ['BF131AEE08E65D5A', '3FACEE798D309987'],
+    'exp2': ['4087F82FF1388649', '405609E5E9F4A1F4'],
+    'log': ['3FEAFC019C96429E', '3FEFFCD25DEBA282'],
+    'log2': ['3FFD43AD2EE2A705', '000367323055A8D4'],
+    'log10': ['0000449FB5C8A96E', '3FEFFF7330BD8D4A'],
+    'cbrt': ['4002DF2B0AAC26DB'],
+}
+# unary functions: name -> (Lean name, random range, extra Float inputs, extra Float32 inputs)
+UNARY = {
+    'exp': ('crExp', (-745, 710), [1.0, -1.0, 709.782712893384, 709.7827128933841,
+            -745.1332191019411, -745.1332191019412, 1e-300],
+            [1.0, 88.72283935546875, 88.72284698486328, -103.97208404541016]),
+    'exp2': ('crExp2', (-1075, 1024), [1.0, 0.5, 10.0, 1023.0, 1024.0, -1022.0, -1074.0, -1075.0,
+             -1075.5], [1.0, 0.5, 127.0, 128.0, -149.0, -150.0]),
+    'log': ('crLog', (0, 100), [1.0, 2.0, 0.5, 5e-324, 2.2250738585072014e-308, -1.0,
+            1.7976931348623157e308, 1.0000000000000002, 0.9999999999999999],
+            [1.0, 2.0, 1e-45, -1.0, 3.4028234663852886e38]),
+    'log2': ('crLog2', (0, 100), [1.0, 2.0, 0.5, 1024.0, 5e-324, 2.2250738585072014e-308, -1.0,
+             1.7976931348623157e308], [1.0, 2.0, 0.5, 1e-45, -1.0]),
+    'log10': ('crLog10', (0, 100), [1.0, 10.0, 100.0, 1e22, 1e23, 0.1, 5e-324, -1.0,
+              1.7976931348623157e308], [1.0, 10.0, 1e10, 0.1, 1e-45, -1.0]),
+    'cbrt': ('crCbrt', (-1000, 1000), [1.0, 8.0, -27.0, 1e-300, 5e-324, -5e-324,
+             1.7976931348623157e308], [1.0, 8.0, -27.0, 1e-45]),
+}
+for f, (lean, (lo, hi), ex64, ex32) in UNARY.items():
+    random.seed(f)
+    ns = f[0].upper() + f[1:]
+    wcs = [b64(c[0]) for c in wc(f'native/core-math/binary64/{f}/{f}.wc', 100)]
+    xs = wcs + ACCURATE[f] + [b64(x) for x in SPECIAL + ex64]
+    xs += [b64(random.uniform(lo, hi)) for _ in range(60)]
+    xs += ['%016X' % random.getrandbits(64) for _ in range(20)]
+    if f.startswith('log'):
+        xs += [b64(1 + random.uniform(-1, 1) * 2.0 ** -random.randint(1, 50)) for _ in range(20)]
+    rows64 = list(zip(xs, run([f'native/ref64-{f}'], '\n'.join(xs) + '\n')))
+    r32 = ref32(f'cr_{f}f', f'native/core-math/binary32/{f}/{f}f.c')
+    xs32 = ['%08X' % random.getrandbits(32) for _ in range(150)]
+    xs32 += [b32(x) for x in SPECIAL + ex32]
+    rows32 = list(zip(xs32, run([r32], '\n'.join(xs32) + '\n')))
+    one64 = dict(rows64)[b64(ex64[0])]
+    one32 = dict(rows32)[b32(ex32[0])]
+    hard = [(x, dict(rows64)[x]) for x in ACCURATE[f]]
+    src = HEADER.format(f=lean, g=f, ns=ns)
+    src += arr('cases64', rows64, 64, f'{len(rows64)} `Float` cases.')
+    src += arr('cases32', rows32, 32, f'{len(rows32)} `Float32` cases.')
+    src += f'''
+#guard check64 Float.{lean} cases64
+#guard check32 Float32.{lean} cases32
+
+-- Kernel reduction, on the fast path and on the accurate path.
+example : (Float.{lean} {ex64[0]!r}).toBits = 0x{one64} := by decide +kernel
+'''
+    for x, y in hard:
+        src += f'''example : (Float.{lean} (.ofBits 0x{x})).toBits = 0x{y} := by
+  decide +kernel
+'''
+    src += f'''example : (Float32.{lean} {ex32[0]!r}).toBits = 0x{one32} := by decide +kernel
+
+end CRMathTest.{ns}
+'''
+    open(f'CRMathTest/{ns}.lean', 'w').write(src)

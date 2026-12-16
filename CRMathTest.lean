@@ -2,3 +2,9 @@ import CRMathTest.Basic
 import CRMathTest.Expm1
 import CRMathTest.Log1p
 import CRMathTest.Hypot
+import CRMathTest.Exp
+import CRMathTest.Exp2
+import CRMathTest.Cbrt
+import CRMathTest.Log
+import CRMathTest.Log2
+import CRMathTest.Log10
