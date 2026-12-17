@@ -22,15 +22,16 @@ def unary64 : List (String × (Float → Float)) :=
    ("log10", Float.crLog10), ("sinh", Float.crSinh),
    ("cosh", Float.crCosh), ("tanh", Float.crTanh),
    ("asinh", Float.crAsinh), ("acosh", Float.crAcosh),
-   ("atanh", Float.crAtanh)]
+   ("atanh", Float.crAtanh), ("asin", Float.crAsin), ("acos", Float.crAcos),
+   ("atan", Float.crAtan)]
 
 /-- Binary `Float` functions by name. -/
 def binary64 : List (String × (Float → Float → Float)) :=
-  [("hypot", Float.crHypot)]
+  [("hypot", Float.crHypot), ("atan2", Float.crAtan2)]
 
 /-- Binary `Float32` functions by name. -/
 def binary32 : List (String × (Float32 → Float32 → Float32)) :=
-  [("hypot", Float32.crHypot)]
+  [("hypot", Float32.crHypot), ("atan2", Float32.crAtan2)]
 
 /-- Unary `Float32` functions by name. -/
 def unary32 : List (String × (Float32 → Float32)) :=
@@ -38,7 +39,8 @@ def unary32 : List (String × (Float32 → Float32)) :=
    ("exp", Float32.crExp), ("exp2", Float32.crExp2), ("log", Float32.crLog),
    ("log2", Float32.crLog2), ("log10", Float32.crLog10), ("sinh", Float32.crSinh),
    ("cosh", Float32.crCosh), ("tanh", Float32.crTanh), ("asinh", Float32.crAsinh),
-   ("acosh", Float32.crAcosh), ("atanh", Float32.crAtanh)]
+   ("acosh", Float32.crAcosh), ("atanh", Float32.crAtanh), ("asin", Float32.crAsin),
+   ("acos", Float32.crAcos), ("atan", Float32.crAtan)]
 
 def hexVal (s : String) : UInt64 :=
   s.foldl (init := 0) fun n c =>

@@ -120,6 +120,89 @@ end CRMathTest.Hypot
 '''
 open('CRMathTest/Hypot.lean', 'w').write(src)
 
+# `Float` pairs `(y, x)` on which `cr_atan2`'s first fast step fails
+ATAN2_STEP2 = [
+    ('00001942E572D18D', '000B79039F4CA6B1'), ('C884C45259072400', '48F50442AED49F00'),
+    ('0000B2C3EA6C3A88', '000CBC946FDDFB3F'), ('C743EA6A1DDAFE00', '47D168B20951E488'),
+    ('46A272B174896D40', '470A1230D70E6E5C'), ('68D52AE047FAE040', '692FF248911CBA10'),
+    ('00048C827A7676A5', '000A7F3F8C01D15E'), ('000089414305225A', '000F096E2E942AB2'),
+    ('0000925C96BA71F4', '000D6AD8A58C3C24'), ('EF438E097C415EC0', '6F75080ADCFE5F60'),
+    ('00001939C122A78A', '0002E6CE01034FA8'), ('74257DC908ED1C00', '73D8E2A5F93E9FF4'),
+]
+# `Float` pairs on which `cr_atan2` uses its 192-bit accurate path
+ATAN2_ACCURATE = [
+    ('836A6C835D631304', 'EA40488B1662EE4B'), ('E6FD6579123E44B7', '1D640545053A3E8F'),
+    ('74A76E4964FD620A', 'A5A3E2831155832A'), ('94459020A1B5F0E0', 'C70C7AD235AB1019'),
+    ('779CF44FEF9B1A19', '15A8FA6AD560FB60'), ('E7566EEDF12C0D66', '26FF189FC5F7A937'),
+    ('002D463D2A9A8303', '74CEF0F5AA7C2FFF'), ('5672D6BF812B755E', '0C1CB4A6BA1D16BD'),
+    ('7EFC39AA9D976739', '7564B450D426C6D7'), ('F752567C4E84D3F7', 'A75A89D22AAE2893'),
+    ('83E0651B47370ED5', 'D3DA945F1934759E'), ('DB9945DC2025D590', 'D02E47EB8DD2367C'),
+    ('43343E89261E762F', '4336C28C23BEB077'), ('433E4B38DBBAC77C', '433B14229DFBFFAF'),
+    ('EF477635313438AC', '729088BE4527C81C'), ('00DFFFFFFFFFFFFF', '042B5D015BDFD9C4'),
+    ('4327284114AFAE74', '43324E39EBEDE18B'), ('4325087305327920', '433244A3B2802E8D'),
+]
+# `Float32` pairs on which `cr_atan2f`'s fast path fails
+ATAN2_ACCURATE32 = [
+    ('F0FBF400', '7D7A0000'), ('817B5860', '8B43DA95'), ('2E884000', '3AA00000'),
+    ('4F0FCBE7', 'CB41658D'), ('3EEFC278', 'CA3D4988'), ('4DB511F5', 'CB6DC63B'),
+    ('DAE85000', '67280000'), ('43891133', 'CB26E129'), ('37CC2DB1', '43CA9880'),
+    ('339A7A90', '3F994800'), ('83617F80', '0F5FC000'), ('EA60FE80', '76DF4000'),
+    ('D5C59820', '62441000'), ('3B40E124', 'C1759DDF'), ('CEFA174E', '5AF82700'),
+    ('7D342B3E', '7C673358'),
+]
+# `Float32` pairs that use `cr_atan2f_tiny`
+ATAN2_TINY32 = [
+    ('D421F568', '62A0B400'), ('EA6222C4', '77E06200'), ('EE9C5742', '7D9B2100'),
+    ('40C2C280', '4FC14000'), ('C68364C0', '53826000'), ('DA27AEC4', '67266200'),
+    ('8708E000', '16700000'), ('66AC1784', '75AAC200'),
+]
+
+# atan2
+random.seed(5)
+pairs = [(b64(a), b64(b)) for a, b in wc('native/core-math/binary64/atan2/atan2.wc', 100)]
+sp = SPECIAL + [1.0, -1.0, 5e-324, 1.7976931348623157e308]
+pairs += [(b64(a), b64(b)) for a in sp for b in sp]
+pairs += [(b64(random.uniform(-1e3, 1e3)), b64(random.uniform(-1e3, 1e3))) for _ in range(40)]
+pairs += [('%016X' % random.getrandbits(64), '%016X' % random.getrandbits(64)) for _ in range(20)]
+pairs += ATAN2_STEP2 + ATAN2_ACCURATE
+zs = run(['native/ref64-atan2'], '\n'.join(a + ' ' + b for a, b in pairs) + '\n')
+rows64 = [(a, b, z) for (a, b), z in zip(pairs, zs)]
+p32 = [('%08X' % random.getrandbits(32), '%08X' % random.getrandbits(32)) for _ in range(100)]
+p32 += [(b32(a), b32(b)) for a in sp[:-1] for b in sp[:-1]]
+p32 += ATAN2_ACCURATE32 + ATAN2_TINY32
+zs = [z[-8:] for z in run(['native/ref32-atan2'], '\n'.join(a + ' ' + b for a, b in p32) + '\n')]
+rows32 = [(a, b, z) for (a, b), z in zip(p32, zs)]
+d64 = {(a, b): z for a, b, z in rows64}
+d32 = {(a, b): z for a, b, z in rows32}
+src = HEADER.format(f='crAtan2', g='atan2', ns='Atan2')
+src += arr('cases64', rows64, 64, f'{len(rows64)} `Float` cases.')
+src += arr('cases32', rows32, 32, f'{len(rows32)} `Float32` cases.')
+src += f'''
+#guard check64₂ Float.crAtan2 cases64
+#guard check32₂ Float32.crAtan2 cases32
+
+-- Kernel reduction, on the fast path, the second step and the 192-bit accurate path (`Float`),
+-- and on the fast path, the accurate path and the tiny path (`Float32`).
+example : (Float.crAtan2 1.0 1.0).toBits = 0x{d64[(b64(1.0), b64(1.0))]} := by decide +kernel
+'''
+for a, b in [ATAN2_STEP2[0], ATAN2_ACCURATE[0]]:
+    src += f'''example : (Float.crAtan2 (.ofBits 0x{a}) (.ofBits 0x{b})).toBits =
+    0x{d64[(a, b)]} := by
+  decide +kernel
+'''
+one32 = d32[(b32(1.0), b32(1.0))]
+src += f'''example : (Float32.crAtan2 1.0 1.0).toBits = 0x{one32} := by decide +kernel
+'''
+for a, b in [ATAN2_ACCURATE32[0], ATAN2_TINY32[0]]:
+    src += f'''example : (Float32.crAtan2 (.ofBits 0x{a}) (.ofBits 0x{b})).toBits =
+    0x{d32[(a, b)]} := by
+  decide +kernel
+'''
+src += '''
+end CRMathTest.Atan2
+'''
+open('CRMathTest/Atan2.lean', 'w').write(src)
+
 # Inputs (bit patterns) on which CORE-MATH's fast path fails, for kernel reductions of the accurate
 # path (found by instrumenting the C code).
 ACCURATE = {
@@ -147,6 +230,9 @@ ACCURATE = {
     'atanh': [
         '3F9D53DD29274A92', '3F3DB8143F9E240E', '3FD73D7C2C610CFA', '3FEED62FD1CBF8E9',
         '3FD062F67C92B1F8'],
+    'asin': ['3FD2048EB97C34B8', 'BFBC92FF7C4DE992'],
+    'acos': ['3FE022EFC1ED056D', 'BC8CB3B399D73AFB'],
+    'atan': ['3F5000321DEC01A8', '40A00046968C6C71'],
 }
 # More accurate-path inputs (`Float`), for the `#guard` tables only.
 ACCURATE_MORE = {
@@ -226,6 +312,42 @@ ACCURATE_MORE = {
         '3FD4F98F99A640AD', '3FE8A0BD534B5786', '3FD81EB4D6033222', '3FD6EBE198A28F58',
         '3FD8DDF17D8419CB', '3FE44F14D7C173D6', '3FE962501A5866E2', '3FE470C45BCE2352',
         '3FE7341505BAC9AA', '3FE4C23C3E03B94F', '3FD062F67C92B1F8'],
+    'asin': [
+        '3EDE725343D18CA3', '3EEFB17C4EC050D5', '3EF389B175624008', '3EF6230FC37BBF33',
+        '3F063BFACAB06F05', '3F0804D83E5659AB', '3F0D860DBC0BF04D', '3F1E3867DE93A046',
+        '3F23654258225FDF', '3F3F40D38423321B', '3F497C4669BBC845', '3F500D95F1470DC9',
+        '3F8C45DBD0BFA942', '3FC296BE884524C0', '3F428742A7D9C9F6', '3F4FDB555B1791FF',
+        '3F340C8E8E9ED0E2', '3F1962C414D941F0', '3FA7DF3DD45017C5', '3FA037DA6A202AB6',
+        '3F9E03696895655B', '3FD2548EB9151E85', 'BFE156CDC0A11356', '3FE1EC951381A256',
+        '3FCCC2CAC7FE2860', 'BFE34A5A0C5B5AF8', '3FDC616F3FFF850C', '3FC64D3FE00A07B8',
+        '3FE721049A4DBAF6', '3FE36C8D8E25EC02', '3FE53C03590E64CA', 'BFCD1A392C324F60',
+        'BFCA842669EFCDB0', 'BFD8543ADDF97F18', 'BFE6C9AB9CF30346', '3FEF44333B5F4EA4',
+        '3FAFD6E7840FE080', 'BFC58784262BF848', '3FE2A6AF553ECCB4', 'BFE98F372C59B0DE',
+    ],
+    'acos': [
+        '3CE98D313198A2CC', '3CEB8D313198A307', '3D1231A626331464', '3D309C69898CC518',
+        '3D3D8C69898CC519', '3D5C7F1A62633146', '3D6DFF8D313198A3', '3E50C94FF71A6263',
+        '3E9EA005ED31A4FB', '3EA0B37C25D8D251', '3EB08AFF0CBC6697', '3ED7D86F16DE8D26',
+        '3F2B0A635513C4CA', '3F34BB000DBC3869', '3F8F7FFDA0BE013B', '3FAC5419E7221CF9',
+        '3FB376BEDDC44108', '3FC450738CED7999', 'BC8CB3B399D739D1', 'BCB39676733AE754',
+        'BD118E59D9CCEBA2', 'BD20472CECE675D0', 'BD6DF072CECE675D', 'BD613872CECE675D',
+        'BE9B8C9CA08E5900', 'BED3CC4D558094C8', 'BEE12ADB2A959FFE', 'BEF29EA2132B0586',
+        'BF162AB61219D8C4', 'BF2D94B0845A27B3', 'BF2085A065A7DB71', 'BF3FEB5B0B742D67',
+        'BF4AE579EFA13C1E', 'BF42FD7A6A45CAC2', 'BF9EEF0A7B71254C', 'BFB6BCD141312ED5',
+        '3FE2D572E34B9960', '3FED57BF7D54AE0A', '3FEE3C2717BF65FE', '3FD8ECC119F66800',
+    ],
+    'atan': [
+        '3FB48EE6557110CE', '3F189BC404657811', '3EB922B2221AB9AB', '402DFBB04DE623A4',
+        '4238E5253A391D61', '41C1B5713E625669', '3FA5EEC7D87BE603', 'BFACE10962A20BCE',
+        '4078EEA58193E08C', '408ACC1CDF639CD6', 'C059EECAB26D3350', '4072802FB93A0798',
+        '40601C2F06A88068', 'C0761C97F23CDB26', 'C078599E7350C8D0', '407BDD9D1428CA74',
+        'C0738868B7A944A4', 'C08DF945643350A8', 'C039046C7DFB5080', 'C0508C9193C00EE0',
+        'C075B8C485923158', '407EA1AFAFC9FBFC', 'C08F17A4D8E4F10B', '408CB54EA9E7784A',
+        'C06426B0BDF96C08', '40854E609D0A58E8', '40805A18664F5706', 'BFC59C4CBE662766',
+        'BF8AD2AFE5073E38', '3FAEED62AF6D358A', '3F91ED7AE1810D80', '3F8F83774FB8A058',
+        'BF87DD7D1DBA2C32', '3F933F63EC5A3488', '3F9280F12FAF82F0', 'BF9ABF3B2AABF54A',
+        'BFBA8DF7D848EB5A', 'BFB4447460FEC15B', '3F8278330CE9C9F7', 'BF934C32A14E4070',
+    ],
 }
 # Inputs on which the `Float32` fast path fails: the first one is also reduced in the kernel.
 ACCURATE32 = {
@@ -262,6 +384,18 @@ ACCURATE32 = {
         '3D7ABD72', 'BD49F414', '3D5D50B2', 'BD1F2B6D', '3EE8D8B3', 'BE226776', 'BDF8F948',
         'BD1DD0F4', 'BD609C77', '3DFD9F86', '3DFC450D', '3E3F1090', '3D714423', 'BD935721',
         'BDA0B308', 'BEB14AF8', 'BDC8C6BD', '3D53D763', '3E059189'],
+    'asin': [
+        '3A1355B7', '3A537F69', '3A53AE65', '3AB09F58', '3D93E74A', '3DD651DF',
+        '3E43042C', '3EE0FDE7', 'B9E928DE', 'BA53D13F', 'BACD4F76', 'BC76C483',
+        'BDA475C0', 'BDEA66EE', 'BDF9B763', 'BE3861E2', 'BE748BA2', 'BE887E47',
+        'BED063F4', 'BF1044EA',
+    ],
+    'acos': [
+        '32873B17', '3288FEBF', '328A0B64', '34C86599', '3544342E', '36C4862F',
+        '36D487F2', '38DF887E', '3A105913', '3BAE0FED', '3E7133F2', 'B3DD78B1',
+        'B3DDCF15', 'B3DDFDB0', 'B58DDEDE', 'B60EEDDE', 'B759BAF9', 'B775BC6B',
+        'B99D6DE7', 'BC1B73D6',
+    ],
 }
 # unary functions: name -> (Lean name, random range, extra Float inputs, extra Float32 inputs)
 UNARY = {
@@ -292,6 +426,14 @@ UNARY = {
               [2.0, 1.0, 0.5, -1.0, 1.0000001, 3e38]),
     'atanh': ('crAtanh', (-1, 1), [0.5, -0.5, 1.0, -1.0, 2.0, 0.25, 0.9999999999999999, 1e-300,
               5e-324], [0.5, -0.5, 1.0, -1.0, 2.0, 0.99999994, 1e-45]),
+    'asin': ('crAsin', (-1, 1), [0.5, -0.5, 1.0, -1.0, 1.0000000000000002, 2.0, 0.25,
+             0.9999999999999999, 2.149119332890821e-08, 1e-300, 5e-324],
+             [0.5, -0.5, 1.0, -1.0, 1.0000001, 0.99999994, 1e-45]),
+    'acos': ('crAcos', (-1, 1), [0.5, -0.5, 1.0, -1.0, 1.0000000000000002, 2.0, 0.25,
+             0.9999999999999999, 3e-5, 1e-17, 1e-300, 5e-324],
+             [0.5, -0.5, 1.0, -1.0, 1.0000001, 0.99999994, 1e-20, 1e-45]),
+    'atan': ('crAtan', (-1000, 1000), [1.0, -1.0, 0.5, 0.0066, 151.0, 1e16, 1.7976931348623157e308,
+             1e-10, 1e-300, 5e-324], [1.0, -1.0, 0.5, 1e-5, 1e-10, 4e7, 3e38, 1e-45]),
 }
 for f, (lean, (lo, hi), ex64, ex32) in UNARY.items():
     random.seed(f)

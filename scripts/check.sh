@@ -10,7 +10,7 @@ set -euo pipefail
 JOBS=${JOBS:-$(nproc)}
 FUNCS=("$@")
 [ ${#FUNCS[@]} -eq 0 ] && FUNCS=(expm1 log1p hypot exp exp2 log log2 log10 cbrt
-  sinh cosh tanh asinh acosh atanh)
+  sinh cosh tanh asinh acosh atanh asin acos atan atan2)
 lake build crmath-check
 make -s -C native
 CHECK=.lake/build/bin/crmath-check
@@ -43,7 +43,7 @@ range_of() {
     sinh | cosh) echo "-720 720" ;;
     tanh) echo "-20 20" ;;
     acosh) echo "1 1000" ;;
-    atanh) echo "-1 1" ;;
+    atanh | asin | acos) echo "-1 1" ;;
     *) echo "-1000 1000" ;;
   esac
 }
@@ -57,7 +57,7 @@ for f in "${FUNCS[@]}"; do
       if [ $w = 64 ]; then $CHECK vec $f "$TMP/v"; else $CHECK vec32 $f "$TMP/v"; fi
     fi
   done
-  if [ -f native/core-math/binary64/$f/$f.wc ] && [ "$f" != hypot ]; then
+  if [ "$f" != hypot ] && [ "$f" != atan2 ]; then
     echo "Float: hard cases + random inputs"
     python3 scripts/gen_inputs64.py native/core-math/binary64/$f/$f.wc $(range_of $f) > "$TMP/in"
     native/ref64-$f < "$TMP/in" > "$TMP/c"
@@ -82,7 +82,9 @@ for f in "${FUNCS[@]}"; do
     $CHECK bits $f < "$TMP/in" > "$TMP/l"
     compare 64 "$TMP/in" "$TMP/c" "$TMP/l"
     echo "Float32: random pairs"
-    python3 scripts/gen_inputs32_2.py 2000000 > "$TMP/in"
+    wc32=native/core-math/binary32/$f/${f}f.wc
+    [ -f "$wc32" ] || wc32=
+    python3 scripts/gen_inputs32_2.py 2000000 $wc32 > "$TMP/in"
     native/ref32-$f < "$TMP/in" > "$TMP/c"
     $CHECK bits32 $f < "$TMP/in" > "$TMP/l"
     compare 32 "$TMP/in" "$TMP/c" "$TMP/l"
