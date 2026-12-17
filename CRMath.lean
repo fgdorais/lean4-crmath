@@ -38,3 +38,9 @@ public import CRMath.Float.Asin
 public import CRMath.Float.Acos
 public import CRMath.Float.Atan
 public import CRMath.Float.Atan2
+public import CRMath.Float32.Sin
+public import CRMath.Float32.Cos
+public import CRMath.Float32.Tan
+public import CRMath.Float.Sin
+public import CRMath.Float.Cos
+public import CRMath.Float.Tan

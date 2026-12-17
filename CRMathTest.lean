@@ -18,3 +18,6 @@ import CRMathTest.Asin
 import CRMathTest.Acos
 import CRMathTest.Atan
 import CRMathTest.Atan2
+import CRMathTest.Sin
+import CRMathTest.Cos
+import CRMathTest.Tan
