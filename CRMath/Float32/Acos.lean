@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Float32.Asin
 
@@ -39,7 +39,7 @@ namespace CRMath.Acosf
       Float.toFloat32RN ((Asinf.pi2 - xs) - (xs * x2) * Asinf.poly12 x2 Asinf.c1)
   else
     let z := 1.0 - xs.abs
-    let s := copySign z.sqrt xs
+    let s := Float.copySign z.sqrt xs
     let o := if ux >>> 31 == 0 then 0.0 else hexf!"0x1.921fb54442d18p+1"
     Float.toFloat32RN (o + s * Asinf.poly12 z Asinf.c2)
 

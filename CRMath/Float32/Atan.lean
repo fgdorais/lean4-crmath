@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
 
 /-!
@@ -39,7 +39,7 @@ open CRMath CRMath.Atanf in
   let ta := ux &&& 0x7fffffff
   if ta ≥ 0x4c700518 then -- |x| ≥ 0x1.e00a3p+25
     if ta > 0x7f800000 then x + x -- NaN
-    else Float.toFloat32RN (copySign hexf!"0x1.921fb54442d18p+0" (Float32.toFloatExact x))
+    else Float.toFloat32RN (Float.copySign hexf!"0x1.921fb54442d18p+0" (Float32.toFloatExact x))
   else if e < 127 - 13 then -- |x| < 2^-13
     if e < 127 - 25 then -- |x| < 2^-25
       if ux <<< 1 == 0 then x else Float32.fma (-x) x.abs x
@@ -69,4 +69,5 @@ open CRMath CRMath.Atanf in
     if !gt then Float.toFloat32RN r
     else
       -- `atan x + atan (1 / x) = sign x * π / 2`
-      Float.toFloat32RN ((copySign hexf!"0x1.0fdaa22168c23p-7" z - r) + copySign hexf!"0x1.9p0" z)
+      Float.toFloat32RN
+        ((Float.copySign hexf!"0x1.0fdaa22168c23p-7" z - r) + Float.copySign hexf!"0x1.9p0" z)
