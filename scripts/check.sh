@@ -10,7 +10,7 @@ set -euo pipefail
 JOBS=${JOBS:-$(nproc)}
 FUNCS=("$@")
 [ ${#FUNCS[@]} -eq 0 ] && FUNCS=(expm1 log1p hypot exp exp2 log log2 log10 cbrt
-  sinh cosh tanh asinh acosh atanh asin acos atan atan2)
+  sinh cosh tanh asinh acosh atanh asin acos atan atan2 sin cos tan)
 lake build crmath-check
 make -s -C native
 CHECK=.lake/build/bin/crmath-check
