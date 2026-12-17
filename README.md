@@ -30,6 +30,7 @@ specially in C (`hypot ±∞ sNaN` is NaN there) sees a quiet NaN here.
 | `crAsin`, `crAcos`, `crAtan` | ✓ | ✓ |
 | `crAtan2` | ✓ | ✓ |
 | `crSin`, `crCos`, `crTan` | ✓ | ✓ |
+| `crPow` | ✓ | ✓ |
 
 This is a cell of the Batteries Cell Network: it is kept compatible with
 [Batteries](https://github.com/leanprover-community/batteries) and the other cells.

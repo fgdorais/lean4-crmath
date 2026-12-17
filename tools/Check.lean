@@ -28,11 +28,11 @@ def unary64 : List (String × (Float → Float)) :=
 
 /-- Binary `Float` functions by name. -/
 def binary64 : List (String × (Float → Float → Float)) :=
-  [("hypot", Float.crHypot), ("atan2", Float.crAtan2)]
+  [("hypot", Float.crHypot), ("atan2", Float.crAtan2), ("pow", Float.crPow)]
 
 /-- Binary `Float32` functions by name. -/
 def binary32 : List (String × (Float32 → Float32 → Float32)) :=
-  [("hypot", Float32.crHypot), ("atan2", Float32.crAtan2)]
+  [("hypot", Float32.crHypot), ("atan2", Float32.crAtan2), ("pow", Float32.crPow)]
 
 /-- Unary `Float32` functions by name. -/
 def unary32 : List (String × (Float32 → Float32)) :=

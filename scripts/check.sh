@@ -3,14 +3,15 @@
 # NaN payloads (Lean canonicalizes NaNs):
 #  - unary Float functions: CORE-MATH's hard-to-round cases plus 5M random inputs;
 #  - unary Float32 functions: all 2^32 inputs, compared by block hashes;
-#  - binary functions: the hard cases (Float) plus millions of random pairs;
+#  - binary functions: the hard cases plus millions of random pairs (for pow, pairs whose power
+#    stays in range, bases near 1 and exact powers);
 #  - the mpmath test vectors in test/vectors.
 # Usage: scripts/check.sh [FUNCTION...]   (default: all). Needs a C compiler and python3.
 set -euo pipefail
 JOBS=${JOBS:-$(nproc)}
 FUNCS=("$@")
 [ ${#FUNCS[@]} -eq 0 ] && FUNCS=(expm1 log1p hypot exp exp2 log log2 log10 cbrt
-  sinh cosh tanh asinh acosh atanh asin acos atan atan2 sin cos tan)
+  sinh cosh tanh asinh acosh atanh asin acos atan atan2 sin cos tan pow)
 lake build crmath-check
 make -s -C native
 CHECK=.lake/build/bin/crmath-check
@@ -57,7 +58,7 @@ for f in "${FUNCS[@]}"; do
       if [ $w = 64 ]; then $CHECK vec $f "$TMP/v"; else $CHECK vec32 $f "$TMP/v"; fi
     fi
   done
-  if [ "$f" != hypot ] && [ "$f" != atan2 ]; then
+  if [ "$f" != hypot ] && [ "$f" != atan2 ] && [ "$f" != pow ]; then
     echo "Float: hard cases + random inputs"
     python3 scripts/gen_inputs64.py native/core-math/binary64/$f/$f.wc $(range_of $f) > "$TMP/in"
     native/ref64-$f < "$TMP/in" > "$TMP/c"
@@ -77,14 +78,22 @@ for f in "${FUNCS[@]}"; do
     else echo "MISMATCH in blocks:"; diff "$TMP/l32" "$TMP/c32" | grep '^<' | head; exit 1; fi
   else
     echo "Float: hard cases + random pairs"
-    python3 scripts/gen_inputs64_2.py native/core-math/binary64/$f/$f.wc > "$TMP/in"
+    if [ "$f" = pow ]; then
+      python3 scripts/gen_inputs_pow.py 64 native/core-math/binary64/pow/pow.wc > "$TMP/in"
+    else
+      python3 scripts/gen_inputs64_2.py native/core-math/binary64/$f/$f.wc > "$TMP/in"
+    fi
     native/ref64-$f < "$TMP/in" > "$TMP/c"
     $CHECK bits $f < "$TMP/in" > "$TMP/l"
     compare 64 "$TMP/in" "$TMP/c" "$TMP/l"
     echo "Float32: random pairs"
     wc32=native/core-math/binary32/$f/${f}f.wc
     [ -f "$wc32" ] || wc32=
-    python3 scripts/gen_inputs32_2.py 2000000 $wc32 > "$TMP/in"
+    if [ "$f" = pow ]; then
+      python3 scripts/gen_inputs_pow.py 32 native/core-math/binary32/pow/powf.wc > "$TMP/in"
+    else
+      python3 scripts/gen_inputs32_2.py 2000000 $wc32 > "$TMP/in"
+    fi
     native/ref32-$f < "$TMP/in" > "$TMP/c"
     $CHECK bits32 $f < "$TMP/in" > "$TMP/l"
     compare 32 "$TMP/in" "$TMP/c" "$TMP/l"

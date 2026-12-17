@@ -21,3 +21,4 @@ import CRMathTest.Atan2
 import CRMathTest.Sin
 import CRMathTest.Cos
 import CRMathTest.Tan
+import CRMathTest.Pow
