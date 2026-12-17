@@ -30,3 +30,11 @@ public import CRMath.Float.Tanh
 public import CRMath.Float.Asinh
 public import CRMath.Float.Acosh
 public import CRMath.Float.Atanh
+public import CRMath.Float32.Asin
+public import CRMath.Float32.Acos
+public import CRMath.Float32.Atan
+public import CRMath.Float32.Atan2
+public import CRMath.Float.Asin
+public import CRMath.Float.Acos
+public import CRMath.Float.Atan
+public import CRMath.Float.Atan2
