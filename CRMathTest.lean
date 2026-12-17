@@ -14,3 +14,7 @@ import CRMathTest.Tanh
 import CRMathTest.Asinh
 import CRMathTest.Acosh
 import CRMathTest.Atanh
+import CRMathTest.Asin
+import CRMathTest.Acos
+import CRMathTest.Atan
+import CRMathTest.Atan2
