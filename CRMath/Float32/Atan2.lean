@@ -121,8 +121,8 @@ open DoubleDouble in
 end CRMath.Atan2f
 
 open CRMath CRMath.Atan2f in
-/-- `atan2 y x`, the argument of `x + i y`, correctly rounded to nearest even. Port of CORE-MATH's
-`cr_atan2f`. -/
+/-- `atan2 y x`, the argument of `x + i y` in radians (in `[-π, π]` before rounding), correctly
+rounded to nearest even. Port of CORE-MATH's `cr_atan2f`. -/
 @[expose] public def Float32.crAtan2 (y x : Float32) : Float32 :=
   let ux := x.toBits
   let uy := y.toBits
