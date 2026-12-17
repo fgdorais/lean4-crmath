@@ -316,31 +316,31 @@ end CRMath.Powf
 
 open CRMath CRMath.Powf in
 /-- `x ^ y`, correctly rounded to nearest even. Port of CORE-MATH's `cr_powf`. -/
-@[expose] public def Float32.crPow (x0 y0 : Float32) : Float32 :=
-  let tx := (Float32.toFloatExact x0).toBits
-  let ty := (Float32.toFloatExact y0).toBits
+@[expose] public def Float32.crPow (x y : Float32) : Float32 :=
+  let tx := (Float32.toFloatExact x).toBits
+  let ty := (Float32.toFloatExact y).toBits
   let inf2 : UInt64 := (0x7ff : UInt64) <<< 53
   if tx <<< 1 == (0x3ff : UInt64) <<< 53 then -- x = ±1
     if tx >>> 63 != 0 then
-      if ty <<< 1 > inf2 then y0 + y0
-      else if isInt y0 then (if isOdd y0 then x0 else -x0)
-      else (x0 - x0) / (x0 - x0)
-    else x0
+      if ty <<< 1 > inf2 then y + y
+      else if isInt y then (if isOdd y then x else -x)
+      else (x - x) / (x - x)
+    else x
   else if ty <<< 1 == 0 then 1.0 -- y = ±0
-  else if ty == (0x3ff : UInt64) <<< 52 then x0 -- y = 1
+  else if ty == (0x3ff : UInt64) <<< 52 then x -- y = 1
   else if ty <<< 1 ≥ inf2 then -- y = ±∞ or NaN
-    if tx <<< 1 > inf2 then x0 + y0
+    if tx <<< 1 > inf2 then x + y
     else if ty <<< 1 == inf2 then
       if (tx <<< 1 < (0x3ff : UInt64) <<< 53) != (ty >>> 63 != 0) then 0.0 else 1.0 / 0.0
-    else x0 + y0
+    else x + y
   else if tx ≥ (0x7ff : UInt64) <<< 52 && (tx <<< 1 == inf2) then -- x = ±∞
-    let x0 := if isOdd y0 then x0 else x0.abs
-    if ty >>> 63 != 0 then 1 / x0 else x0
-  else if tx ≥ (0x7ff : UInt64) <<< 52 && (tx <<< 1 > inf2) then x0 + x0 -- x = NaN
+    let x := if isOdd y then x else x.abs
+    if ty >>> 63 != 0 then 1 / x else x
+  else if tx ≥ (0x7ff : UInt64) <<< 52 && (tx <<< 1 > inf2) then x + x -- x = NaN
   else
     let xsgn := tx > (0x7ff : UInt64) <<< 52
-    if xsgn && !isInt y0 && tx <<< 1 != 0 then (x0 - x0) / (x0 - x0)
+    if xsgn && !isInt y && tx <<< 1 != 0 then (x - x) / (x - x)
     else if tx <<< 1 == 0 then -- x = ±0
-      if ty >>> 63 != 0 then (if isOdd y0 then 1.0 / Float32.copySign 0.0 x0 else 1.0 / 0.0)
-      else if isOdd y0 then Float32.copySign 1.0 x0 * 0.0 else 0.0
-    else main x0 y0 xsgn
+      if ty >>> 63 != 0 then (if isOdd y then 1.0 / Float32.copySign 0.0 x else 1.0 / 0.0)
+      else if isOdd y then Float32.copySign 1.0 x * 0.0 else 0.0
+    else main x y xsgn

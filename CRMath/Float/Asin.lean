@@ -264,7 +264,8 @@ t * P(t))`, with error bound `eps`. -/
 end CRMath.Asin
 
 open CRMath CRMath.Asin DoubleDouble in
-/-- `asin x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_asin`. -/
+/-- `asin x` in radians (in `[-π/2, π/2]` before rounding), correctly rounded to nearest even. Port
+of CORE-MATH's `cr_asin`. -/
 @[expose] public def Float.crAsin (x : Float) : Float :=
   let ux := x.toBits
   let ax := ux <<< 1

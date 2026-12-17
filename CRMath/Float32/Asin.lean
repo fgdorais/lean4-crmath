@@ -78,7 +78,8 @@ namespace CRMath.Asinf
 end CRMath.Asinf
 
 open CRMath CRMath.Asinf in
-/-- `asin x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_asinf`. -/
+/-- `asin x` in radians (in `[-π/2, π/2]` before rounding), correctly rounded to nearest even. Port
+of CORE-MATH's `cr_asinf`. -/
 @[expose] public def Float32.crAsin (x : Float32) : Float32 :=
   let ax := x.toBits <<< 1
   if ax > 0x7f000000 then -- |x| > 1 or NaN

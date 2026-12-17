@@ -31,7 +31,8 @@ namespace CRMath.Atanf
 end CRMath.Atanf
 
 open CRMath CRMath.Atanf in
-/-- `atan x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_atanf`. -/
+/-- `atan x` in radians (in `[-π/2, π/2]` before rounding), correctly rounded to nearest even. Port
+of CORE-MATH's `cr_atanf`. -/
 @[expose] public def Float32.crAtan (x : Float32) : Float32 :=
   let ux := x.toBits
   let e := (ux >>> 23) &&& 0xff
