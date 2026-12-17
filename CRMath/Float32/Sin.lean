@@ -124,7 +124,7 @@ The C code works with `u128` products; here the 4-word product is one `Nat`. -/
 end CRMath.Sinf
 
 open CRMath CRMath.Sinf in
-/-- `sin x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_sinf`. -/
+/-- `sin x` (`x` in radians), correctly rounded to nearest even. Port of CORE-MATH's `cr_sinf`. -/
 @[expose] public def Float32.crSin (x : Float32) : Float32 :=
   let ax := x.toBits <<< 1
   if ax > 0x99000000 || ax < 0x73000000 then -- |x| > 0x1p+26 or |x| < 0x1p-12

@@ -67,7 +67,7 @@ namespace CRMath.Cosf
 end CRMath.Cosf
 
 open CRMath CRMath.Cosf in
-/-- `cos x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_cosf`. -/
+/-- `cos x` (`x` in radians), correctly rounded to nearest even. Port of CORE-MATH's `cr_cosf`. -/
 @[expose] public def Float32.crCos (x : Float32) : Float32 :=
   let ax := x.toBits <<< 1
   if ax > 0x99000000 || ax < 0x74000000 then -- |x| > 0x1p+26 or |x| < 0x1p-11

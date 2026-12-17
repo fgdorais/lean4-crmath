@@ -228,7 +228,8 @@ open DoubleDouble in
 end CRMath.Atan
 
 open CRMath CRMath.Atan in
-/-- `atan x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_atan`. -/
+/-- `atan x` in radians (in `[-π/2, π/2]` before rounding), correctly rounded to nearest even. Port
+of CORE-MATH's `cr_atan`. -/
 @[expose] public def Float.crAtan (x : Float) : Float :=
   let ux := x.toBits
   let ax := ux &&& 0x7fffffffffffffff -- `|x|`

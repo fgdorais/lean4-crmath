@@ -245,9 +245,12 @@ namespace CRMath.Atan2
 end CRMath.Atan2
 
 open CRMath CRMath.Atan2 DoubleDouble in
-/-- `atan2 y x`, the argument of `x + i y`, correctly rounded to nearest even. Port of
-CORE-MATH's `cr_atan2`. -/
-@[expose] public def Float.crAtan2 (y0 x0 : Float) : Float :=
+/-- `atan2 y x`, the argument of `x + i y` in radians (in `[-π, π]` before rounding), correctly
+rounded to nearest even. Port of CORE-MATH's `cr_atan2`. -/
+@[expose] public def Float.crAtan2 (y x : Float) : Float :=
+  -- `x` and `y` are rebound below, as in the C code
+  let y0 := y
+  let x0 := x
   let uy := y0.toBits
   let ux := x0.toBits
   let aiy := uy &&& 0x7fffffffffffffff
