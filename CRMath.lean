@@ -44,3 +44,5 @@ public import CRMath.Float32.Tan
 public import CRMath.Float.Sin
 public import CRMath.Float.Cos
 public import CRMath.Float.Tan
+public import CRMath.Float32.Pow
+public import CRMath.Float.Pow

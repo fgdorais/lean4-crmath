@@ -203,6 +203,96 @@ end CRMathTest.Atan2
 '''
 open('CRMathTest/Atan2.lean', 'w').write(src)
 
+# `Float` pairs `(x, y)` that `cr_pow` resolves with 128-bit arithmetic
+POW_STEP2 = [
+    ('1B876F421D567A3C', '3FFB1690C8E7E630'), ('ABC24FE6595A5E4D', '4008000000000000'),
+    ('E00160847BC1261F', 'C000000000000000'), ('6EB665B20B2EEBD4', 'BFF47EB51556DC69'),
+    ('3FE788B4689C4600', '40A2020000000000'), ('3FE8F11D8E7232A2', '40A0B20000000000'),
+    ('7EB7D7CB104E6886', 'BFF0000000000000'), ('54A5A1751C25638E', 'C008000000000000'),
+    ('3FEC50ABAACAA1F9', '40A10C0000000000'), ('3FE9A7046589E888', '4076200000000000'),
+    ('FC807E2CB336DBEB', 'BFF0000000000000'), ('3FF04B4147DF7E52', '40C6CD0000000000'),
+]
+# `Float` pairs on which `cr_pow` returns an exact result found by `exact_pow`
+POW_EXACT = [
+    ('42B0000000000000', 'C037800000000000'), ('4530000000000000', 'C027000000000000'),
+    ('B33BBC0000000000', '4014000000000000'), ('330E500000000000', '4014000000000000'),
+    ('2BF0000000000000', '4008000000000000'), ('0CC7CFA3ABA80800', '3FF4000000000000'),
+    ('380A400000000000', '4020000000000000'), ('5FF0000000000000', 'BFFE700000000000'),
+    ('355D700000000000', '4018000000000000'), ('C1BC8CC800000000', '4008000000000000'),
+]
+# `Float` pairs on which `cr_pow` uses 256-bit arithmetic
+POW_ACCURATE = [
+    ('3FED6F53990685B2', '40BF490000000000'), ('439CFB6C4596C048', 'C03243BB74FBCDE3'),
+    ('3EA1F505A83AF1DB', '4049CCBDF7376B51'), ('3FFBE5A1BCF1F434', '3FFE000000000000'),
+    ('4238B41994B6A7A6', 'C03D59A7E36AA8F3'), ('3D0324B908719081', '4036FFBC93BB67D5'),
+    ('391C3F6A3D0CF4FE', '4023000000000000'), ('4237C4324FAC0246', 'C03D651E6C0644DE'),
+    ('2442E25EC83D4DFB', '82F094DD9621DD3A'), ('60B3FE393D29414C', '0269B83AD6859964'),
+    ('4732B2828CAA3ADD', '809DA1392869F0F1'), ('162A0BAE19510FDC', '009B16FB8A570AB2'),
+]
+# `Float32` pairs on which `cr_powf` uses its accurate path
+POW_ACCURATE32 = [
+    ('1BC781B3', '39A7BD41'), ('03C66CD9', '30C60506'), ('38536102', '3B3FA0C3'),
+    ('46227800', '40000000'), ('6239B62C', '3A4ACD68'), ('4E882865', 'BCCDCE59'),
+    ('30A905EC', 'B77C4BB1'), ('6719AE9C', 'B0151AA6'), ('B21F2800', '40000000'),
+    ('78CFD198', '304E1446'), ('A0838800', '40000000'), ('65158C3C', '3BB45A0A'),
+]
+# `Float32` pairs on which `cr_powf`'s accurate path gets an exact result
+POW_EXACT32 = [
+    ('35C00000', '40800000'), ('D5480000', '40000000'), ('35400000', '40000000'),
+    ('3A800000', 'C0000000'), ('40000000', 'C2E40000'), ('43650000', '40000000'),
+    ('B8C80000', '40000000'), ('34000000', '40800000'), ('34D80000', '40800000'),
+    ('36000000', 'BF800000'),
+]
+
+# pow
+random.seed(6)
+pairs = [(b64(a), b64(b)) for a, b in wc('native/core-math/binary64/pow/pow.wc', 100)]
+sp = SPECIAL + [1.0, -1.0, 0.5, 2.0, -2.0, 3.0, -3.0, 5e-324, 1.7976931348623157e308]
+pairs += [(b64(a), b64(b)) for a in sp for b in sp]
+pairs += [(b64(random.uniform(0, 10)), b64(random.uniform(-30, 30))) for _ in range(40)]
+pairs += [(b64(-random.uniform(0, 10)), b64(float(random.randint(-30, 30)))) for _ in range(10)]
+pairs += [('%016X' % random.getrandbits(64), '%016X' % random.getrandbits(64)) for _ in range(20)]
+pairs += POW_STEP2 + POW_EXACT + POW_ACCURATE
+zs = run(['native/ref64-pow'], '\n'.join(a + ' ' + b for a, b in pairs) + '\n')
+rows64 = [(a, b, z) for (a, b), z in zip(pairs, zs)]
+p32 = [(b32(a), b32(b)) for a, b in wc('native/core-math/binary32/pow/powf.wc', 60)]
+p32 += [(b32(a), b32(b)) for a in sp[:-1] for b in sp[:-1]]
+p32 += [(b32(random.uniform(0, 10)), b32(random.uniform(-30, 30))) for _ in range(40)]
+p32 += [('%08X' % random.getrandbits(32), '%08X' % random.getrandbits(32)) for _ in range(40)]
+p32 += POW_ACCURATE32 + POW_EXACT32
+zs = [z[-8:] for z in run(['native/ref32-pow'], '\n'.join(a + ' ' + b for a, b in p32) + '\n')]
+rows32 = [(a, b, z) for (a, b), z in zip(p32, zs)]
+d64 = {(a, b): z for a, b, z in rows64}
+d32 = {(a, b): z for a, b, z in rows32}
+src = HEADER.format(f='crPow', g='pow', ns='Pow')
+src += arr('cases64', rows64, 64, f'{len(rows64)} `Float` cases.')
+src += arr('cases32', rows32, 32, f'{len(rows32)} `Float32` cases.')
+src += f"""
+#guard check64₂ Float.crPow cases64
+#guard check32₂ Float32.crPow cases32
+
+-- Kernel reduction, on the fast path, the 128-bit step, an exact case and the 256-bit step
+-- (`Float`), and on the fast path, the accurate path and an exact case (`Float32`).
+example : (Float.crPow 2.0 0.5).toBits = 0x{d64[(b64(2.0), b64(0.5))]} := by decide +kernel
+"""
+for a, b in [POW_STEP2[0], POW_EXACT[0], POW_ACCURATE[0]]:
+    src += f"""example : (Float.crPow (.ofBits 0x{a}) (.ofBits 0x{b})).toBits =
+    0x{d64[(a, b)]} := by
+  decide +kernel
+"""
+half32 = d32[(b32(2.0), b32(0.5))]
+src += f"""example : (Float32.crPow 2.0 0.5).toBits = 0x{half32} := by decide +kernel
+"""
+for a, b in [POW_ACCURATE32[0], POW_EXACT32[0]]:
+    src += f"""example : (Float32.crPow (.ofBits 0x{a}) (.ofBits 0x{b})).toBits =
+    0x{d32[(a, b)]} := by
+  decide +kernel
+"""
+src += """
+end CRMathTest.Pow
+"""
+open('CRMathTest/Pow.lean', 'w').write(src)
+
 # Inputs (bit patterns) on which CORE-MATH's fast path fails, for kernel reductions of the accurate
 # path (found by instrumenting the C code).
 ACCURATE = {
