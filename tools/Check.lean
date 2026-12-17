@@ -131,8 +131,12 @@ def main : List String → IO UInt32
       let f ← find binary64 name
       vecWith p 2 isNaN64 16 fun a => (f (Float.ofBits a[0]!) (Float.ofBits a[1]!)).toBits
   | ["vec32", name, p] => do
-    let f ← find unary32 name
-    vecWith p 1 isNaN32 8 fun a => (f (Float32.ofBits a[0]!.toUInt32)).toBits.toUInt64
+    match unary32.lookup name with
+    | some f => vecWith p 1 isNaN32 8 fun a => (f (Float32.ofBits a[0]!.toUInt32)).toBits.toUInt64
+    | none =>
+      let f ← find binary32 name
+      vecWith p 2 isNaN32 8 fun a =>
+        (f (Float32.ofBits a[0]!.toUInt32) (Float32.ofBits a[1]!.toUInt32)).toBits.toUInt64
   | ["bits", name] => do
     match unary64.lookup name with
     | some f => bits fun a => (f (Float.ofBits a[0]!)).toBits
