@@ -4,7 +4,7 @@ Dorais. Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
 
 /-!
@@ -87,14 +87,14 @@ open CRMath CRMath.Logf in
   else
   let ux := -- normalize subnormals (the exponent field wraps below zero)
     if ux < 0x800000 then
-      let n := clz32 ux - 8
+      let n := 31 - ux.log2 - 8
       (ux <<< n) - (n <<< 23)
     else ux
   if ux == 0x3f800000 then 0.0
   else
   let m := ux &&& 0x7fffff
   let j := ((m + 0x10000) >>> 17).toNat
-  let e := ofInt32 ((ux.toInt32 >>> 23) - 127)
+  let e := ((ux.toInt32 >>> 23) - 127).toFloat
   let z := Float.ofBits ((m.toUInt64 ||| 0x1ff800000) <<< 29) * tr[j]! - 1
   let z2 := z * z
   let r := ((e * hexf!"0x1.62e42fefa39efp-1" + tl[j]!) + z * b[0]!) + z2 * (b[1]! + z * b[2]!)

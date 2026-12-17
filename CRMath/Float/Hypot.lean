@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 public import CRMath.Util.DoubleDouble
 
 /-!
@@ -17,9 +17,6 @@ modeled. Lean has no signaling NaNs, so `hypot ±∞ sNaN` is `+∞` here (C ret
 
 namespace CRMath.Hypot
 open DoubleDouble
-
-/-- Number of leading zero bits of a nonzero `UInt64`. -/
-@[expose, inline] public def clz (x : UInt64) : UInt64 := 63 - x.toNat.log2.toUInt64
 
 /-- Both inputs subnormal (`as_hypot_denorm`): `a ≥ b > 0` are the encodings of `x ≥ y`. -/
 @[expose] public def denorm (a b : UInt64) : Float :=
@@ -122,7 +119,7 @@ Port of CORE-MATH's `cr_hypot`. -/
   else
   let yu :=
     if yu >>> 52 == 0 then -- `v` subnormal: normalize its encoding
-      let nz := clz yu
+      let nz := 63 - yu.log2
       ((yu <<< (nz - 11)) &&& (0x000fffffffffffff : UInt64)) - ((nz - 12) <<< 52)
     else yu
   if xu - yu > (0x01b0000000000000 : UInt64) then Float.fma hexf!"0x1p-27" v u -- 27 <<< 52

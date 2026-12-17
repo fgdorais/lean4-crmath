@@ -4,7 +4,7 @@ Dorais. Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 public import CRMath.Util.DoubleDouble
 
 /-!
@@ -45,9 +45,6 @@ namespace TInt
 
 /-- Number of leading zeros of a nonzero 192-bit integer. -/
 @[expose, inline] public def clz192 (t : Nat) : Nat := 191 - t.log2
-
-/-- Number of leading zeros of a nonzero `UInt64` (`__builtin_clzll`). -/
-@[expose, inline] public def clz (x : UInt64) : UInt64 := 63 - x.toNat.log2.toUInt64
 
 /-- `0` (`ZERO`). -/
 @[expose] public def zero : TInt := ⟨0, 0, 0, -1076, 0⟩
@@ -149,7 +146,7 @@ namespace TInt
   if e != 0 then -- normal
     ⟨((1 : UInt64) <<< 63) ||| (ax <<< 11), 0, 0, e.toInt64 - 0x3fe, u >>> 63⟩
   else -- subnormal
-    let e := clz ax
+    let e := 63 - ax.log2
     ⟨ax <<< e, 0, 0, -0x3f2 - e.toInt64, u >>> 63⟩
 
 /-- Inputs `{y, x}` of `atan2` whose correctly rounded value is `y / x` but which the 192-bit

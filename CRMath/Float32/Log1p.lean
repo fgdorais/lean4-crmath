@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 public import CRMath.Util.DoubleDouble
 public import CRMath.Util.Convert
 
@@ -83,7 +83,7 @@ open CRMath CRMath.Log1pf DoubleDouble in
   else
     let z := Float32.toFloatExact x
     let tp := (z + 1.0).toBits
-    let e := ofInt64 ((tp >>> 52).toInt64 - 0x3ff)
+    let e := ((tp >>> 52).toInt64 - 0x3ff).toFloat
     let m52 := tp &&& 0x000fffffffffffff
     let j := ((tp >>> 47) &&& 31).toNat
     let xd := Float.ofBits (m52 ||| 0x3ff0000000000000)
@@ -108,7 +108,7 @@ open CRMath CRMath.Log1pf DoubleDouble in
       let tfl := fl * 2.0
       let fl :=
         if (fh + tfl) - fh == tfl then
-          fl + copySign32 0.5 (Float.toFloat32RN (fl' - Float32.toFloatExact fl)) * fl.abs
+          fl + Float32.copySign 0.5 (Float.toFloat32RN (fl' - Float32.toFloatExact fl)) * fl.abs
         else fl
       fh + fl
     else ub

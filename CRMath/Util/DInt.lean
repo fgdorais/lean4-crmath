@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 
 /-!
 # 128-bit floating-point numbers for accurate paths
@@ -32,9 +32,6 @@ public structure DInt where
 deriving Inhabited
 
 namespace DInt
-
-/-- Number of leading zeros of a nonzero `UInt64` (`__builtin_clzll`). -/
-@[expose, inline] public def clz (x : UInt64) : UInt64 := 63 - x.toNat.log2.toUInt64
 
 /-- The significand as a 128-bit integer. -/
 @[expose, inline] public def mant (a : DInt) : Nat := a.hi.toNat <<< 64 ||| a.lo.toNat
@@ -82,7 +79,8 @@ namespace DInt
     else (A + B, a.ex)
   let ch := (C >>> 64).toUInt64
   let cl := C.toUInt64
-  let ex : UInt64 := if ch != 0 then clz ch else 64 + (if cl != 0 then clz cl else a.ex.toUInt64)
+  let ex : UInt64 :=
+    if ch != 0 then 63 - ch.log2 else 64 + (if cl != 0 then 63 - cl.log2 else a.ex.toUInt64)
   -- `C` is shifted by at most 127 unless it is zero
   let C := if C == 0 then 0 else (C <<< ex.toNat) % 2 ^ 128
   ofMant C (mEx - ex.toInt64) a.sgn
@@ -115,7 +113,7 @@ namespace DInt
   let c : UInt64 := if b < 0 then (0 - b).toUInt64 else b.toUInt64
   let sgn : UInt64 := if b < 0 then (if a.sgn == 0 then 1 else 0) else a.sgn
   let t := a.hi.toNat * c.toNat
-  let m : Nat := if t >>> 64 != 0 then (clz (t >>> 64).toUInt64).toNat else 64
+  let m : Nat := if t >>> 64 != 0 then ((63 : UInt64) - (t >>> 64).toUInt64.log2).toNat else 64
   let t := (t <<< m) % 2 ^ 128
   let l := ((a.lo.toNat * c.toNat <<< (m - 1)) % 2 ^ 128) >>> 63
   let (t, m) :=
@@ -513,7 +511,7 @@ where
   let u := b.toBits
   let e := (u >>> 52) &&& 0x7ff
   let m := (u &&& 0x000fffffffffffff) + (if e != 0 then 0x0010000000000000 else 0)
-  let t := clz m
+  let t := 63 - m.log2
   ⟨m <<< t, 0, e.toInt64 - 0x3ff - (if t > 11 then (t - 12).toInt64 else 0),
     if b < 0.0 then 1 else 0⟩
 

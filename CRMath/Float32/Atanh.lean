@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
 
 /-!
@@ -118,7 +118,7 @@ open CRMath CRMath.Atanhf in
     let e := ax >>> 24
     let md := ((ux <<< 8) ||| 0x80000000) >>> (126 - e)
     let mn := 0 - md
-    let nz := clz32 mn + 1
+    let nz := 31 - mn.log2 + 1
     let mn := mn <<< nz
     let jn := (mn >>> 26).toNat
     let jd := (md >>> 26).toNat

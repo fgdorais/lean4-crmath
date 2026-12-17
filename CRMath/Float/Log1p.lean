@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 public import CRMath.Util.DoubleDouble
 
 /-!
@@ -256,7 +256,7 @@ open DoubleDouble
       let l2 := (lnk 0 j1 2 + lnk 1 j2 2) + (lnk 2 j3 2 + lnk 3 j4 2)
       let (t, dt) : Float × Float :=
         if iu.toInt64 < 0x4690000000000000 && iu < 0xbfe0000000000000 then
-          let (t, dt) := twoSum 1.0 x
+          let (t, dt) := Float.twoSum 1.0 x
           (t, if dt.toBits <<< 1 == 0 then Float.ofBits 0 else dt)
         else if iu.toInt64 ≥ 0x4690000000000000 then (x, Float.ofBits 0)
         else (1 + x, Float.ofBits 0)
@@ -284,7 +284,7 @@ open DoubleDouble
       let (sh, sl) := mulDD xh xl sh sl
       let (ln22, ln21, ln20) :=
         if je != 0 then
-          let jef := ofInt64 je
+          let jef := je.toFloat
           let ln22 := hexf!"0x1.62e42fefa4p-1" * jef + l2
           let (ln21, ln20) := fastSum (hexf!"-0x1.8432a1b0e28p-43" * jef)
             (hexf!"0x1.cc01f97b57a08p-87" * jef) l1 l0
@@ -365,7 +365,7 @@ open CRMath CRMath.Log1p DoubleDouble in
       let c := c3
       let xl := xl + x2 * ((c[0]! + xh * c[1]!) + x2 * ((c[2]! + xh * c[3]!) +
         x2 * (c[4]! + xh * c[5]!)))
-      let jef := ofInt64 je
+      let jef := je.toFloat
       let ln1 := lf[2 * j1 + 1]! + hexf!"0x1.62e42fefa4p-1" * jef
       let ln0 := lf[2 * j1]! + hexf!"-0x1.8432a1b0e2634p-43" * jef
       let (ln1, ln0) := fastSum ln1 ln0 xh xl

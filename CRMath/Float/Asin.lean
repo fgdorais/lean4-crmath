@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import CRMath.Util.HexFloat
+meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Util.DoubleDouble
 
@@ -224,7 +224,7 @@ open DoubleDouble in
   let v := Cs - Sc
   let dv := ((Ch * dsl + Cl * dsh) - (Sh * dcl + Sl * dch)) - (dSc - dCs)
   let (v, dv) := fastTwoSum v dv
-  let sgn := copySign 1.0 x
+  let sgn := Float.copySign 1.0 x
   let jt := jf * sgn
   let (v2, dv2) := mulDD v dv v dv
   let v := v * sgn
@@ -280,7 +280,7 @@ open CRMath CRMath.Asin DoubleDouble in
       -- `asin x = π / 2 - 2 * asin (√((1 - x) / 2))`
       let t := 2.0 - 2.0 * x.abs
       let (jd, j) := roundEvenInt (t * hexf!"0x1p5")
-      let z := copySign t.sqrt (-x)
+      let z := Float.copySign t.sqrt (-x)
       let zl := Float.fma z z (-t) * ((-0.5 / t) * z)
       let t := 0.25 * t - jd * hexf!"0x1p-7"
       let eps := (z * t).abs * hexf!"0x1.99p-52"
