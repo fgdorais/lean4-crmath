@@ -24,7 +24,7 @@ The workflows in `.github/workflows` come from the Batteries cell template: leav
 ## Writing a port
 
 - **Header.** Copy CORE-MATH's copyright line from the C file (authors and years), add
-  "Lean port (c) 2026 François G. Dorais", and point to `LICENSE-CORE-MATH`. The module doc names
+  "Lean port (c) <year> <your name>", and point to `LICENSE-CORE-MATH`. The module doc names
   the C function, its file and the commit, and says that only round-to-nearest-even is supported and
   that errno and exception flags are not modeled. Mention any table or helper shared with another
   port, and any behavior that differs from C (only signaling NaNs so far).
