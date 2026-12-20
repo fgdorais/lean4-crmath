@@ -62,10 +62,10 @@ namespace CRMath.Asinf
 
 /-- Accurate path of `cr_asinf`, for `|x| ≤ 1`, where `ax` is `x.toBits <<< 1`. -/
 @[expose] public def accurate (x : Float32) (ax : UInt32) : Float32 :=
-  let xs := Float32.toFloatExact x
+  let xs := widen x
   if ax < 0x7e000000 then -- |x| < 0.5
     let z2 := xs * xs
-    Float.toFloat32RN (xs + (xs * z2) * poly12 z2 c1)
+    narrow (xs + (xs * z2) * poly12 z2 c1)
   else if ax == 0x7e55688a then
     Float32.copySign hexf32!"0x1.75b8a2p-1" x + Float32.copySign hexf32!"0x1p-26" x
   else if ax == 0x7e107434 then
@@ -73,7 +73,7 @@ namespace CRMath.Asinf
   else
     let z := 1.0 - xs.abs
     let s := z.sqrt
-    Float.toFloat32RN (Float.copySign (pi2 - s * poly12 z c2) xs)
+    narrow (Float.copySign (pi2 - s * poly12 z c2) xs)
 
 end CRMath.Asinf
 
@@ -87,7 +87,7 @@ of CORE-MATH's `cr_asinf`. -/
   else if ax < 0x7ec29000 then -- |x| < 0x1.c29p-1
     if ax < 0x73000000 then Float32.fma x hexf32!"0x1p-25" x -- |x| < 0x1p-12
     else
-      let z := Float32.toFloatExact x
+      let z := widen x
       let z2 := z * z
       let z4 := z2 * z2
       let z8 := z4 * z4
@@ -96,7 +96,7 @@ of CORE-MATH's `cr_asinf`. -/
           z8 * ((b[4]! + z2 * b[5]!) + z4 * (b[6]! + z2 * b[7]!))) +
         z16 * (((b[8]! + z2 * b[9]!) + z4 * (b[10]! + z2 * b[11]!)) +
           z8 * ((b[12]! + z2 * b[13]!) + z4 * (b[14]! + z2 * b[15]!))))
-      let ub := Float.toFloat32RN r
-      let lb := Float.toFloat32RN (r - z * hexf!"0x1.efa8ebp-31")
+      let ub := narrow r
+      let lb := narrow (r - z * hexf!"0x1.efa8ebp-31")
       if ub == lb then ub else accurate x ax
   else accurate x ax

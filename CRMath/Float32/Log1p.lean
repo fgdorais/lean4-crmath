@@ -72,16 +72,16 @@ open CRMath CRMath.Log1pf DoubleDouble in
     if ax < 0x33000000 then -- |x| < 0x1p-25
       if ax == 0 then x else Float32.fma x (-x) x
     else
-      let z := Float32.toFloatExact x
+      let z := widen x
       let z2 := z * z
       let z4 := z2 * z2
       let f := z2 * ((b[1]! + z * b[2]!) + z2 * (b[3]! + z * b[4]!) +
         z4 * (b[5]! + z * (b[6]! + z * b[7]!)))
       let r := z + f
       let r := if r.toBits &&& 0xfffffff == 0 then r + hexf!"0x1p14" * (f + (z - r)) else r
-      Float.toFloat32RN r
+      narrow r
   else
-    let z := Float32.toFloatExact x
+    let z := widen x
     let tp := (z + 1.0).toBits
     let e := ((tp >>> 52).toInt64 - 0x3ff).toFloat
     let m52 := tp &&& 0x000fffffffffffff
@@ -91,8 +91,8 @@ open CRMath CRMath.Log1pf DoubleDouble in
     let z2 := z * z
     let r := (hexf!"0x1.62e42fefa39efp-1" * e + lix[j]!) +
       z * ((c[0]! + z * c[1]!) + z2 * (c[2]! + z * c[3]!))
-    let ub := Float.toFloat32RN r
-    let lb := Float.toFloat32RN (r - hexf!"0x1.7b33170824155p-36") -- 2.1555e-11
+    let ub := narrow r
+    let lb := narrow (r - hexf!"0x1.7b33170824155p-36") -- 2.1555e-11
     if ub != lb then
       let z4 := z2 * z2
       let f := z2 * ((b[1]! + z * b[2]!) + z2 * (b[3]! + z * b[4]!) +
@@ -102,13 +102,13 @@ open CRMath CRMath.Log1pf DoubleDouble in
       let ll := hexf!"0x1.7f7d1cf79abcap-20" * e + z
       let rh := lh + lj
       let rl := ((lh - rh) + lj) + (ll + f)
-      let fh := Float.toFloat32RN (rh + rl)
-      let fl' := (rh - Float32.toFloatExact fh) + rl
-      let fl := Float.toFloat32RN fl'
+      let fh := narrow (rh + rl)
+      let fl' := (rh - widen fh) + rl
+      let fl := narrow fl'
       let tfl := fl * 2.0
       let fl :=
         if (fh + tfl) - fh == tfl then
-          fl + Float32.copySign 0.5 (Float.toFloat32RN (fl' - Float32.toFloatExact fl)) * fl.abs
+          fl + Float32.copySign 0.5 (narrow (fl' - widen fl)) * fl.abs
         else fl
       fh + fl
     else ub

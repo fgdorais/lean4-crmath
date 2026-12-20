@@ -5,8 +5,10 @@
 #  - unary Float32 functions: all 2^32 inputs, compared by block hashes;
 #  - binary functions: the hard cases plus millions of random pairs (for pow, pairs whose power
 #    stays in range, bases near 1 and exact powers);
-#  - the mpmath test vectors in test/vectors.
-# Usage: scripts/check.sh [FUNCTION...]   (default: all). Needs a C compiler and python3.
+#  - the mpmath test vectors in test/vectors;
+#  - the compiled Float32 <-> Float conversions against their logical models.
+# Usage: scripts/check.sh [FUNCTION...]   (default: all functions and the conversions).
+# Needs a C compiler and python3.
 set -euo pipefail
 JOBS=${JOBS:-$(nproc)}
 FUNCS=("$@")
@@ -17,6 +19,19 @@ make -s -C native
 CHECK=.lake/build/bin/crmath-check
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
+
+if [ $# -eq 0 ]; then # only in a full run
+echo "== Float32 <-> Float conversions (compiled casts vs logical models, $JOBS jobs)"
+per=$(( (4096 + JOBS - 1) / JOBS ))
+for ((k = 0; k < JOBS; k++)); do
+  a=$((k * per)); b=$(( (k + 1) * per < 4096 ? (k + 1) * per : 4096 ))
+  $CHECK conv $a $b > "$TMP/conv.$k" &
+done
+fail=0
+for ((k = 0; k < JOBS; k++)); do wait -n || fail=1; done
+cat "$TMP"/conv.*
+[ $fail = 0 ] || { echo "conversion MISMATCH"; exit 1; }
+fi
 
 # compare W INPUTS C_OUT LEAN_OUT: mismatches other than NaN against NaN
 compare() {

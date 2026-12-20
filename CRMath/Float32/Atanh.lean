@@ -6,6 +6,7 @@ module
 
 meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
+public import CRMath.Util.Bits
 
 /-!
 # Correctly rounded `atanh` for `Float32`
@@ -108,17 +109,17 @@ open CRMath CRMath.Atanhf in
     if ax < 0x73713744 then -- |x| < 0x1.f5a956p-12
       if ax == 0 then x else Float32.fma x hexf32!"0x1p-25" x
     else
-      let z := Float32.toFloatExact x
+      let z := widen x
       let z2 := z * z
       let z4 := z2 * z2
       let r := cs[0]! + z2 * cs[1]! + z4 * (cs[2]! + z2 * cs[3]!)
-      Float.toFloat32RN (z + (z * z2) * r)
+      narrow (z + (z * z2) * r)
   else
     let sgn : Float := if ux >>> 31 == 0 then 1.0 else -1.0
     let e := ax >>> 24
     let md := ((ux <<< 8) ||| 0x80000000) >>> (126 - e)
     let mn := 0 - md
-    let nz := 31 - mn.log2 + 1
+    let nz := 31 - log2u32 mn + 1
     let mn := mn <<< nz
     let jn := (mn >>> 26).toNat
     let jd := (md >>> 26).toNat
@@ -131,8 +132,8 @@ open CRMath CRMath.Atanhf in
     let rn := ((tl[jn]! - ln2n[nz.toNat - 1]!) + zn * b[0]!) + zn2 * (b[1]! + zn * b[2]!)
     let rd := (tl[jd]! + zd * b[0]!) + zd2 * (b[1]! + zd * b[2]!)
     let r := sgn * (rd - rn)
-    let ub := Float.toFloat32RN r
-    let lb := Float.toFloat32RN (r + sgn * hexf!"0x1.f0fab08151146p-33") -- 0.226e-9
+    let ub := narrow r
+    let lb := narrow (r + sgn * hexf!"0x1.f0fab08151146p-33") -- 0.226e-9
     if ub != lb then
       let fnz := nz.toUInt64.toFloat
       let fn := poly zn
@@ -140,5 +141,5 @@ open CRMath CRMath.Atanhf in
       let fn := fn + tl[jn]!
       let en := fnz * hexf!"0x1.62e42fefa3ap-2"
       let fd := poly zd + tl[jd]!
-      Float.toFloat32RN (sgn * (fd - fn + en))
+      narrow (sgn * (fd - fn + en))
     else ub

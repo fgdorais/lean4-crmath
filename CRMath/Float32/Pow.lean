@@ -183,12 +183,12 @@ where
     let (m, e) := oddSig x
     if y == 0 || y == 1 then true
     else if m == 1 then
-      let ye := y * Float.toFloat32RN (e.toFloat)
+      let ye := y * narrow (e.toFloat)
       ye ≥ -149 && ye < 128
     else if y < 0 || 15 < y then false
     else
       -- `2 ≤ y ≤ 15` is an integer here
-      let yi := (DoubleDouble.roundEvenInt (Float32.toFloatExact y)).2.toNatClampNeg
+      let yi := (DoubleDouble.roundEvenInt (widen y)).2.toNatClampNeg
       if m > xmax[yi]! then false
       else
         let ez := e * yi.toInt32 + bitLen m
@@ -230,15 +230,15 @@ where
 
 /-- Accurate path (`as_powf_accurate2`). -/
 @[expose] public def accurate (x0 y0 : Float32) (exact : Bool) : Float32 :=
-  let y := Float32.toFloatExact y0
-  let u := (Float32.toFloatExact x0).toBits
+  let y := widen y0
+  let u := (widen x0).toBits
   let e : Int64 := ((u >>> 52) &&& 0x7ff).toInt64 - 0x3ff
   let xsgn := u >>> 63 != 0
   let t := u &&& 0xfffffffffffff
   let k := t > 0x6a09e667f3bcd
   let e := if k then e + 1 else e
   let x := Float.ofBits (t ||| ((0x3ff : UInt64) <<< 52))
-  let o := if k then 2.0 else 1.0
+  let o := if k then hexf!"0x1p1" else hexf!"0x1p0"
   let xm := x - o
   let xp := x + o
   let zh := xm / xp
@@ -258,21 +258,21 @@ where
   let eh :=
     if ((!exact && lh &&& 0xfffffff == 0) || (exact && (lh + 1) &&& 0xfffffff ≤ 2)) &&
         el.abs > hexf!"0x1p-91" then
-      Float.ofBits (if el < 0.0 then lh - 1 else lh + 1)
+      Float.ofBits (if el < hexf!"0x0p0" then lh - 1 else lh + 1)
     else eh
   let eh := eh * r
   let eh := if xsgn && isOdd y0 then -eh else eh
-  Float.toFloat32RN eh
+  narrow eh
 
 /-- Main path for finite `x ≠ 0, ±1` and finite `y ∉ {0, 1}`; `xsgn` says that `x < 0`. -/
 @[expose] public def main (x0 y0 : Float32) (xsgn : Bool) : Float32 :=
-  let u := (Float32.toFloatExact x0).toBits
+  let u := (widen x0).toBits
   let m := u &&& 0xfffffffffffff
   let e : Int64 := ((u >>> 52) &&& 0x7ff).toInt64 - 0x3ff
   let j := ((m + ((1 : UInt64) <<< 46)) >>> 47).toNat
   let e := if j > 13 then e + 1 else e
   let xd := Float.ofBits (m ||| ((0x3ff : UInt64) <<< 52))
-  let z := Float.fma xd ix[j]! (-1.0)
+  let z := Float.fma xd ix[j]! hexf!"-0x1p0"
   let z2 := z * z
   let z4 := z2 * z2
   let c6 := c[6]! + z * c[7]!
@@ -283,20 +283,23 @@ where
   let c4 := c4 + z2 * c6
   let c0 := c0 + z4 * c4
   let l := z * c0 - lix[2 * j + 1]!
-  let y := Float32.toFloatExact y0 * 16.0
+  let y := widen y0 * hexf!"0x1p4"
   let zt := (e.toFloat - lix[2 * j]!) * y
   let z := l * y + zt
-  if z > 2048.0 then
+  if z > hexf!"0x1p11" then
     if isOdd y0 then Float32.copySign hexf32!"0x1p127" x0 * hexf32!"0x1p127"
     else hexf32!"0x1p127" * hexf32!"0x1p127"
-  else if z < -2400.0 then
+  else if z < hexf!"-0x1.2cp11" then
     if isOdd y0 then Float32.copySign hexf32!"0x1p-126" x0 * hexf32!"0x1p-126"
     else hexf32!"0x1p-126" * hexf32!"0x1p-126"
-  else if z.abs < hexf!"0x1p-26" then Float.toFloat32RN (1.0 + z)
+  else if z.abs < hexf!"0x1p-26" then narrow (hexf!"0x1p0" + z)
   else
     -- `ia = ⌊z⌋`
     let (ia, il) := DoubleDouble.roundEvenInt z
-    let (ia, il) := if ia > z then (ia - 1.0, il - 1) else (ia, il)
+    -- branch-free `if ia > z then (ia - 1, il - 1)`: `z - ia` is exact, and negative iff `ia > z`
+    let d := (z - ia).toBits >>> 63
+    let ia := ia - d.toFloat
+    let il := il - d.toInt64
     let h := Float.fma l y (zt - ia)
     let jl := il &&& 0xf
     let el := (il - jl) >>> 4
@@ -310,15 +313,15 @@ where
     let rr := s + w * c0
     let off : UInt64 := 468
     if (rr.toBits + off) &&& 0xfffffff ≤ 2 * off then accurate x0 y0 (isExact x0 y0)
-    else Float.toFloat32RN (if xsgn && isOdd y0 then -rr else rr)
+    else narrow (if xsgn && isOdd y0 then -rr else rr)
 
 end CRMath.Powf
 
 open CRMath CRMath.Powf in
 /-- `x ^ y`, correctly rounded to nearest even. Port of CORE-MATH's `cr_powf`. -/
 @[expose] public def Float32.crPow (x y : Float32) : Float32 :=
-  let tx := (Float32.toFloatExact x).toBits
-  let ty := (Float32.toFloatExact y).toBits
+  let tx := (widen x).toBits
+  let ty := (widen y).toBits
   let inf2 : UInt64 := (0x7ff : UInt64) <<< 53
   if tx <<< 1 == (0x3ff : UInt64) <<< 53 then -- x = ±1
     if tx >>> 63 != 0 then

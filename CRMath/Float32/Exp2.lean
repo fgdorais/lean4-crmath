@@ -78,24 +78,24 @@ open CRMath CRMath.Exp2f in
       if ux > 0xff000000 then x + x
       else if tu >>> 31 == 0 then x else 0.0
     else if tu ≥ 0xc3150000 then -- x < -149
-      let y := hexf!"0x1p-149" + (Float32.toFloatExact x + 149) * hexf!"0x1p-150"
-      Float.toFloat32RN (if y < hexf!"0x1p-151" then hexf!"0x1p-151" else y)
+      let y := hexf!"0x1p-149" + (widen x + 149) * hexf!"0x1p-150"
+      narrow (if y < hexf!"0x1p-151" then hexf!"0x1p-151" else y)
     else hexf32!"0x1p127" * hexf32!"0x1p127" -- x ≥ 128
   else
     let offd := hexf!"0x1.8p46"
-    let xd := Float32.toFloatExact x
+    let xd := widen x
     let h := xd - ((xd + offd) - offd)
     let h2 := h * h
     let u := (x + hexf32!"0x1.8p17").toBits
     let sv := Float.ofBits (tb[(u &&& 0x3f).toNat]!.toBits + ((u >>> 6).toUInt64 <<< 52))
     let r := sv * ((b[0]! + h * b[1]!) + h2 * (b[2]! + h * b[3]!))
-    let ub := Float.toFloat32RN r
-    let lb := Float.toFloat32RN (r - r * hexf!"0x1.3d8p-33")
+    let ub := narrow r
+    let lb := narrow (r - r * hexf!"0x1.3d8p-33")
     if ub != lb then
       if ux ≤ 0x79e7526e && tu == 0x3b429d37 then hexf32!"0x1.00870ap+0" - hexf32!"0x1p-25"
       else if ux ≤ 0x79e7526e && tu == 0xbcf3a937 then hexf32!"0x1.f58d62p-1" - hexf32!"0x1p-26"
       else if ux ≤ 0x79e7526e && tu == 0xb8d3d026 then hexf32!"0x1.fff6d2p-1" + hexf32!"0x1p-26"
       else
-        Float.toFloat32RN (sv + (sv * h) * ((c[0]! + h * c[1]!) +
+        narrow (sv + (sv * h) * ((c[0]! + h * c[1]!) +
           h2 * ((c[2]! + h * c[3]!) + h2 * (c[4]! + h * c[5]!))))
     else ub

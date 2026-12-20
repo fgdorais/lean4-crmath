@@ -19,7 +19,7 @@ The Payne–Hanek reduction `rbig` is that of `Float32.crSin`.
 namespace CRMath.Tanf
 
 /-- Reduction modulo `π / 2` for `|x| < 2 ^ 28` (`rltl`). -/
-@[expose] public def rltl (x : Float) : Float × UInt32 :=
+@[expose, inline] public def rltl (x : Float) : Float × UInt32 :=
   let idl := hexf!"-0x1.b1bbead603d8bp-32" * x
   let idh := hexf!"0x1.45f306ep-1" * x
   let (id, q) := DoubleDouble.roundEvenInt idh
@@ -46,6 +46,24 @@ namespace CRMath.Tanf
     (0x6ad36709, hexf32!"-0x1.c5612ep-1", hexf32!"-0x1.26c33ep-53"),
     (0x72b505bb, hexf32!"-0x1.e42a1ep+0", hexf32!"-0x1.1dc906p-52")]
 
+/-- The rational approximation after reduction: `z` is the reduced argument and `i` the quadrant
+(the tail of `cr_tanf` after `rltl` or `rbig`). -/
+@[expose, inline] public def finish (u : UInt32) (z : Float) (i : UInt32) : Float32 :=
+  let z2 := z * z
+  let z4 := z2 * z2
+  let n := (cn[0]! + z2 * cn[1]!) + z4 * (cn[2]! + z2 * cn[3]!)
+  let d := (cd[0]! + z2 * cd[1]!) + z4 * (cd[2]! + z2 * cd[3]!)
+  let n := n * z
+  -- `(s0, s1)` is `(0, 1)` for even `i` and `(1, 0)` for odd `i`
+  let s0 := (i &&& 1).toFloat
+  let s1 := hexf!"0x1p0" - s0
+  let r1 := (n * s1 - d * s0) / (n * s0 + d * s1)
+  let tail := (r1.toBits + 7) &&& 0x1fffffff
+  let ax := u &&& 0x7fffffff
+  match if tail ≤ 14 then st.find? (·.1 == ax) else none with
+  | some (_, rh, rl) => if u >>> 31 != 0 then -rh - rl else rh + rl
+  | none => narrow r1
+
 end CRMath.Tanf
 
 open CRMath CRMath.Tanf in
@@ -53,26 +71,14 @@ open CRMath CRMath.Tanf in
 @[expose] public def Float32.crTan (x : Float32) : Float32 :=
   let u := x.toBits
   let e := (u >>> 23) &&& 0xff
-  let r : Float32 ⊕ (Float × UInt32) :=
-    if e < 127 + 28 then -- |x| < 2^28
-      if e < 115 then -- |x| < 2^-13
-        if e < 102 then .inl (Float32.fma x x.abs x) -- |x| < 2^-26
-        else .inl (Float32.fma x (hexf32!"0x1.555556p-2" * (x * x)) x)
-      else .inr (rltl (Float32.toFloatExact x))
-    else if e < 0xff then .inr (Sinf.rbig u 127)
-    else .inl (if u <<< 9 != 0 then x + x else 0.0 / 0.0)
-  match r with
-  | .inl r => r
-  | .inr (z, i) =>
-    let z2 := z * z
-    let z4 := z2 * z2
-    let n := (cn[0]! + z2 * cn[1]!) + z4 * (cn[2]! + z2 * cn[3]!)
-    let d := (cd[0]! + z2 * cd[1]!) + z4 * (cd[2]! + z2 * cd[3]!)
-    let n := n * z
-    let (s0, s1) : Float × Float := if i &&& 1 == 0 then (0.0, 1.0) else (1.0, 0.0)
-    let r1 := (n * s1 - d * s0) / (n * s0 + d * s1)
-    let tail := (r1.toBits + 7) &&& 0x1fffffff
-    let ax := u &&& 0x7fffffff
-    match if tail ≤ 14 then st.find? (·.1 == ax) else none with
-    | some (_, rh, rl) => if u >>> 31 != 0 then -rh - rl else rh + rl
-    | none => Float.toFloat32RN r1
+  if e < 127 + 28 then -- |x| < 2^28
+    if e < 115 then -- |x| < 2^-13
+      if e < 102 then Float32.fma x x.abs x -- |x| < 2^-26
+      else Float32.fma x (hexf32!"0x1.555556p-2" * (x * x)) x
+    else
+      let (z, i) := rltl (widen x)
+      finish u z i
+  else if e < 0xff then
+    let (z, i) := Sinf.rbig u 127
+    finish u z i
+  else if u <<< 9 != 0 then x + x else 0.0 / 0.0

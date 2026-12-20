@@ -36,14 +36,14 @@ open CRMath CRMath.Acoshf in
     else if tu == 0x7f800000 then x -- +∞
     else 0.0 / 0.0
   else if tu ≤ 0x3f99db23 then -- x ≤ 0x1.33b646p+0
-    let z := Float32.toFloatExact (x - 1.0)
+    let z := widen (x - 1.0)
     let a := (2.0 * z).sqrt
     let z2 := z * z
     let z4 := z2 * z2
     let f := ((c[0]! + z * c[1]!) + z2 * (c[2]! + z * c[3]!)) +
       z4 * ((c[4]! + z * c[5]!) + z2 * (c[6]! + z * c[7]!))
-    Float.toFloat32RN (a + (a * z) * f)
+    narrow (a + (a * z) * f)
   else
-    let xd := Float32.toFloatExact x
+    let xd := widen x
     let x2 := xd * xd
-    Float.toFloat32RN (Asinhf.logPart (xd + (x2 - 1.0).sqrt))
+    narrow (Asinhf.logPart (xd + (x2 - 1.0).sqrt))
