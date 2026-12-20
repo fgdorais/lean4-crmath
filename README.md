@@ -6,8 +6,8 @@ Lean core's `Float.exp`, `Float.sin`, and so on call the platform's C math libra
 depend on the platform, they are not correctly rounded (glibc misrounds all of them on some
 inputs), and they don't reduce in the kernel. The functions in this library are ports of the
 [CORE-MATH](https://core-math.gitlabpages.inria.fr/) project's correctly rounded C code. They are
-written using only the IEEE operations that core models (`+ - * /`, `sqrt`, `fma`, and bit
-conversions), so they
+written using only the IEEE operations that core models (`+ - * /`, `sqrt`, `fma`, bit
+conversions, and the `Float32` ↔ `Float` conversions; see [Performance](#performance)), so they
 
 - always return the correctly rounded result (round to nearest, ties to even);
 - give the same result on every platform, compiled or in `#eval`;
@@ -65,6 +65,20 @@ functions work in radians.
 The ports' tables and helpers live in the `CRMath` namespace (for example `CRMath.Exp` and
 `CRMath.Expf` for `crExp` on `Float` and `Float32`). They are public only so that the kernel can
 unfold the functions, and they may change in any release.
+
+## Performance
+
+`crmath-check bench N` times each function on `N` pseudo-random inputs, and `native/bench.c`
+(`make -C native bench`) times CORE-MATH's C code on the same inputs. On an x86-64 cloud machine,
+with the C code compiled by GCC at `-O2`, the `Float32` functions take 1.3 to 2.6 times as long as
+the C code (7 to 32 ns per call) and the `Float` functions mostly 1.5 to 4 times as long; `Float`
+`sin`, `cos` and `tan` are slower.
+
+The `Float32` functions compute in `Float`. The conversions `CRMath.widen` and `CRMath.narrow` have
+the bit-level conversions `Float32.toFloatExact` and `Float.toFloat32RN` of Batteries as logical
+models, which unfold in the kernel, but compile to core's `Float32.toFloat` and `Float.toFloat32`,
+which are C casts and several times faster. The two agree on every input (`scripts/check.sh` checks
+this): they differ only in the payload of a NaN result, which `toBits` does not expose.
 
 ## Testing
 

@@ -24,3 +24,4 @@ import CRMathTest.Tan
 import CRMathTest.Pow
 import CRMathTest.Special
 import CRMathTest.Symmetry
+import CRMathTest.Bits

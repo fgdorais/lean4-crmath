@@ -56,8 +56,8 @@ open CRMath CRMath.Cbrtf in
   let f := ((c[0]! + z * c[1]!) + z2 * (c[2]! + z * c[3]!)) +
     z4 * ((c[4]! + z * c[5]!) + z2 * (c[6]! + z * c[7]!)) + r0
   let r := f * cvt2
-  let ub := Float.toFloat32RN r
-  let lb := Float.toFloat32RN (r - cvt2 * hexf!"0x1.85d4f3f7556ecp-30") -- 1.4182e-9
+  let ub := narrow r
+  let lb := narrow (r - cvt2 * hexf!"0x1.85d4f3f7556ecp-30") -- 1.4182e-9
   if ub == lb then ub
   else
     let h := f * f * f - z
@@ -66,5 +66,5 @@ open CRMath CRMath.Cbrtf in
     let m0 := (rb <<< 19).toInt64
     let m1 := m0 >>> 63
     if (m0 ^^^ m1) < 0x80000000 then
-      Float.toFloat32RN (Float.ofBits ((rb + 0x80000000) &&& 0xffffffff00000000))
-    else Float.toFloat32RN (Float.ofBits rb)
+      narrow (Float.ofBits ((rb + 0x80000000) &&& 0xffffffff00000000))
+    else narrow (Float.ofBits rb)

@@ -98,18 +98,18 @@ open CRMath CRMath.Logf in
   let z := Float.ofBits ((m.toUInt64 ||| 0x1ff800000) <<< 29) * tr[j]! - 1
   let z2 := z * z
   let r := ((e * hexf!"0x1.62e42fefa39efp-1" + tl[j]!) + z * b[0]!) + z2 * (b[1]! + z * b[2]!)
-  let ub := Float.toFloat32RN r
-  let lb := Float.toFloat32RN (r + hexf!"0x1.f06p-33")
+  let ub := narrow r
+  let lb := narrow (r + hexf!"0x1.f06p-33")
   if ub != lb then
     let f := z2 * ((c[0]! + z * c[1]!) + z2 * ((c[2]! + z * c[3]!) +
       z2 * (c[4]! + z * c[5]! + z2 * c[6]!)))
-    if (x - 1.0).abs < hexf32!"0x1p-10" then Float.toFloat32RN (z + f)
+    if (x - 1.0).abs < hexf32!"0x1p-10" then narrow (z + f)
     else
       let f := f - hexf!"0x1.0ca86c3898dp-49" * e
       let f := f + z
       let f := f + (tl[j]! - tl[0]!)
       let el := e * hexf!"0x1.62e42fefa3ap-1"
       let r := el + f
-      if r.toBits &&& 0xfffffff == 0 then Float.toFloat32RN (r + ((el - r) + f) * 64.0)
-      else Float.toFloat32RN r
+      if r.toBits &&& 0xfffffff == 0 then narrow (r + ((el - r) + f) * 64.0)
+      else narrow r
   else ub

@@ -80,8 +80,8 @@ namespace CRMath.Atan2f
 
 /-- `atan2 y x` when `y / x` is tiny, using `z - z³ / 3` (`cr_atan2f_tiny`). -/
 @[expose] public def tiny (y x : Float32) : Float32 :=
-  let dy := Float32.toFloatExact y
-  let dx := Float32.toFloatExact x
+  let dy := widen y
+  let dx := widen x
   let z := dy / dx
   let e := Float.fma (-z) dx dy
   let zz := z * z
@@ -89,7 +89,7 @@ namespace CRMath.Atan2f
   let e := e / dx + cz * zz
   let t := z.toBits
   let t := if t &&& 0xfffffff == 0 then (if z * e > 0.0 then t + 1 else t - 1) else t
-  Float.toFloat32RN (Float.ofBits t)
+  narrow (Float.ofBits t)
 
 open DoubleDouble in
 /-- Accurate path of `cr_atan2f`, with `gt = (|y| > |x|)` and quadrant index `i`. -/
@@ -135,20 +135,20 @@ rounded to nearest even. Port of CORE-MATH's `cr_atan2f`. -/
     else
       let yinf := ay == 0x7f800000
       let xinf := ax == 0x7f800000
-      Float.toFloat32RN <|
+      narrow <|
         if yinf && xinf then
           (if sx != 0 then hexf!"0x1.2d97c7f3321d2p+1" else hexf!"0x1.921fb54442d18p-1") * sgn sy
         else if xinf then (if sx != 0 then pi else 0.0) * sgn sy
         else pi2 * sgn sy
   else if ay == 0 && ax == 0 then
     let i := (sy * 4 + sx * 2).toNat
-    Float.toFloat32RN (if sx != 0 then off[i]! + offl[i]! else off[i]!)
-  else if ay == 0 && sx == 0 then Float.toFloat32RN (0.0 * sgn sy)
+    narrow (if sx != 0 then off[i]! + offl[i]! else off[i]!)
+  else if ay == 0 && sx == 0 then narrow (0.0 * sgn sy)
   else
     let gt := ay > ax
     let i := (sy * 4 + sx * 2 + (if gt then 1 else 0)).toNat
-    let zx := Float32.toFloatExact x
-    let zy := Float32.toFloatExact y
+    let zx := widen x
+    let zy := widen y
     let (mg, mn) : Float × Float := if gt then (1.0, 0.0) else (0.0, 1.0)
     let z := (mg * zx + mn * zy) / (mg * zy + mn * zx)
     let d := ax.toInt32 - ay.toInt32
@@ -177,5 +177,5 @@ rounded to nearest even. Port of CORE-MATH's `cr_atan2f`. -/
     let r := z * r + off[i]!
     if ((r.toBits + 8) &&& 0xfffffff) ≤ 16 then
       if ay < ax && (ax - ay) >>> 23 ≥ 25 then tiny y x
-      else Float.toFloat32RN (accurate zy zx gt i)
-    else Float.toFloat32RN r
+      else narrow (accurate zy zx gt i)
+    else narrow r

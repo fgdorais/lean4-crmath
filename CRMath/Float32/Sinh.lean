@@ -55,7 +55,7 @@ end CRMath.Sinhf
 open CRMath CRMath.Sinhf DoubleDouble in
 /-- `sinh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_sinhf`. -/
 @[expose] public def Float32.crSinh (x : Float32) : Float32 :=
-  let z := Float32.toFloatExact x
+  let z := widen x
   let ux := x.toBits <<< 1
   if ux > 0x8565a9f8 then -- |x| > 0x1.65a9f8p+6
     if ux ≥ 0xff000000 then
@@ -71,7 +71,7 @@ open CRMath CRMath.Sinhf DoubleDouble in
     else
       let z2 := z * z
       let z4 := z2 * z2
-      Float.toFloat32RN (z + (z2 * z) * ((cp[0]! + z2 * cp[1]!) + z4 * (cp[2]! + z2 * cp[3]!)))
+      narrow (z + (z2 * z) * ((cp[0]! + z2 * cp[1]!) + z4 * (cp[2]! + z2 * cp[3]!)))
   else
     let a := hexf!"0x1.71547652b82fep+5" * z
     let (ia, _) := roundEvenInt a
@@ -83,12 +83,12 @@ open CRMath CRMath.Sinhf DoubleDouble in
     let te := c[0]! + h2 * c[2]!
     let to := c[1]! + h2 * c[3]!
     let r := sp * (te + h * to) - sm * (te - h * to)
-    let ub := Float.toFloat32RN r
-    let lb := Float.toFloat32RN (r - hexf!"0x1.4e406496685f4p-33" * r) -- 1.52e-10
+    let ub := narrow r
+    let lb := narrow (r - hexf!"0x1.4e406496685f4p-33" * r) -- 1.52e-10
     if ub != lb then
       let h := (hexf!"0x1.7154765p+5" * z - ia) + hexf!"0x1.5c17f0bbbe88p-26" * z
       let h2 := h * h
       let te := ch[0]! + h2 * ch[2]! + (h2 * h2) * (ch[4]! + h2 * ch[6]!)
       let to := ch[1]! + h2 * (ch[3]! + h2 * ch[5]!)
-      Float.toFloat32RN (sp * (te + h * to) - sm * (te - h * to))
+      narrow (sp * (te + h * to) - sm * (te - h * to))
     else ub

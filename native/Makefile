@@ -29,7 +29,16 @@ ref32-%: ref32_2.c $(CM)/binary32/%/*.c
 hash32-%: hash32.c $(CM)/binary32/%/*.c
 	$(CC) $(CFLAGS) -DFN=cr_$*f -o $@ hash32.c $(CM)/binary32/$*/$*f.c -lm
 
+# Timing twin of `crmath-check bench` (not built by `all`): `make bench && ./bench 10000000`.
+BENCH_SRC = $(foreach f,$(UNARY) $(BINARY),$(CM)/binary32/$(f)/$(f)f.c $(CM)/binary64/$(f)/$(f).c)
+
+bench: bench.c $(BENCH_SRC)
+	mkdir -p bench.o.d
+	for s in $(BENCH_SRC); do \
+	  $(CC) $(CFLAGS) -c -o bench.o.d/$$(echo $$s | tr / _).o $$s || exit 1; done
+	$(CC) $(CFLAGS) -o $@ bench.c bench.o.d/*.o -lm
+
 clean:
-	rm -f ref64-* ref32-* hash32-*
+	rm -rf ref64-* ref32-* hash32-* bench bench.o.d
 
 .PHONY: all clean

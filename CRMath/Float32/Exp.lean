@@ -51,20 +51,20 @@ open CRMath CRMath.Expf in
 /-- `exp x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_expf`. -/
 @[expose] public def Float32.crExp (x : Float32) : Float32 :=
   let tu := x.toBits
-  let z := Float32.toFloatExact x
+  let z := widen x
   let a := hexf!"0x1.71547652b82fep+0" * z
   let big := hexf!"0x1.8p46"
   let u := a + big
   let ux := tu <<< 1
   if ux < 0x6f93813e then -- |x| < 0x1.93813ep-16
-    Float.toFloat32RN (1.0 + z * (1 + z * 0.5))
+    narrow (1.0 + z * (1 + z * 0.5))
   else if ux ≥ 0xff000000 then -- ±∞ or NaN
     if ux > 0xff000000 then x + x
     else if tu >>> 31 == 0 then x else 0.0
   else if ux > 0x8562e42e && tu > 0xc2ce8ec0 then -- x < -0x1.9d1d8p+6
     let y := hexf!"0x1p-149" + (z + hexf!"0x1.9d1d9fccf477p+6") * hexf!"0x1.71547652b82edp-150"
     let y := if y < hexf!"0x1p-151" then hexf!"0x1p-151" else y
-    Float.toFloat32RN y
+    narrow y
   else if ux > 0x8562e42e && tu >>> 31 == 0 && tu > 0x42b17217 then -- x > 0x1.62e42ep+6
     hexf32!"0x1p127" * hexf32!"0x1p127"
   else
@@ -74,12 +74,12 @@ open CRMath CRMath.Expf in
     let sv := Float.ofBits (tb[(uu &&& 0x3f).toNat]! + ((uu >>> 6) <<< 52))
     let h2 := h * h
     let r := ((b[0]! + h * b[1]!) + h2 * (b[2]! + h * b[3]!)) * sv
-    let ub := Float.toFloat32RN r
-    let lb := Float.toFloat32RN (r - r * hexf!"0x1.3edbbe4560327p-33") -- 1.45e-10
+    let ub := narrow r
+    let lb := narrow (r - r * hexf!"0x1.3edbbe4560327p-33") -- 1.45e-10
     if ub != lb then
       let h := (hexf!"0x1.7154765p+0" * z + ia) + hexf!"0x1.5c17f0bbbe88p-31" * z
       let h2 := h * h
       let w := sv * h
-      Float.toFloat32RN (sv + w * ((c[0]! + h * c[1]!) +
+      narrow (sv + w * ((c[0]! + h * c[1]!) +
         h2 * ((c[2]! + h * c[3]!) + h2 * (c[4]! + h * c[5]!))))
     else ub

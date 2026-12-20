@@ -28,7 +28,7 @@ end CRMath.Coshf
 open CRMath CRMath.Sinhf DoubleDouble in
 /-- `cosh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_coshf`. -/
 @[expose] public def Float32.crCosh (x : Float32) : Float32 :=
-  let z := Float32.toFloatExact x
+  let z := widen x
   let ax := x.toBits <<< 1
   if ax > 0x8565a9f8 then -- |x| ≳ 89.4
     if ax ≥ 0xff000000 then x * x -- ±∞ or NaN
@@ -41,7 +41,7 @@ open CRMath CRMath.Sinhf DoubleDouble in
       let cp := CRMath.Coshf.cp
       let z2 := z * z
       let z4 := z2 * z2
-      Float.toFloat32RN (1.0 + z2 * ((cp[0]! + z2 * cp[1]!) + z4 * (cp[2]! + z2 * cp[3]!)))
+      narrow (1.0 + z2 * ((cp[0]! + z2 * cp[1]!) + z4 * (cp[2]! + z2 * cp[3]!)))
   else
     let a := hexf!"0x1.71547652b82fep+5" * z
     let (ia, _) := roundEvenInt a
@@ -53,12 +53,12 @@ open CRMath CRMath.Sinhf DoubleDouble in
     let te := c[0]! + h2 * c[2]!
     let to := c[1]! + h2 * c[3]!
     let r := sp * (te + h * to) + sm * (te - h * to)
-    let ub := Float.toFloat32RN r
-    let lb := Float.toFloat32RN (r - hexf!"0x1.3edbbe4560327p-33" * r) -- 1.45e-10
+    let ub := narrow r
+    let lb := narrow (r - hexf!"0x1.3edbbe4560327p-33" * r) -- 1.45e-10
     if ub != lb then
       let h := (hexf!"0x1.7154765p+5" * z - ia) + hexf!"0x1.5c17f0bbbe88p-26" * z
       let h2 := h * h
       let te := ch[0]! + h2 * ch[2]! + (h2 * h2) * (ch[4]! + h2 * ch[6]!)
       let to := ch[1]! + h2 * (ch[3]! + h2 * ch[5]!)
-      Float.toFloat32RN (sp * (te + h * to) + sm * (te - h * to))
+      narrow (sp * (te + h * to) + sm * (te - h * to))
     else ub

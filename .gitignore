@@ -3,3 +3,5 @@
 /native/ref64-*
 /native/ref32-*
 /native/hash32-*
+/native/bench
+/native/bench.o.d
