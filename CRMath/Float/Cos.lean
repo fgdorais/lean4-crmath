@@ -110,7 +110,8 @@ open Sin
 end CRMath.Cos
 
 open CRMath CRMath.Cos in
-/-- `cos x` (`x` in radians), correctly rounded to nearest even. Port of CORE-MATH's `cr_cos`. -/
+/-- `cos x` (`x` in radians), correctly rounded to nearest even. Even; `cos (±∞)` is NaN. Port of
+CORE-MATH's `cr_cos`. -/
 @[expose] public def Float.crCos (x : Float) : Float :=
   let z := x.abs
   let e := z.toBits >>> 52

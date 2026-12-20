@@ -49,7 +49,8 @@ open DoubleDouble
 end CRMath.Cbrt
 
 open CRMath CRMath.Cbrt DoubleDouble in
-/-- `∛x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_cbrt`. -/
+/-- `∛x`, correctly rounded to nearest even. Odd, so `-0` and `-∞` give `-0` and `-∞`. Port of
+CORE-MATH's `cr_cbrt`. -/
 @[expose] public def Float.crCbrt (x : Float) : Float :=
   let hx := x.toBits
   let mant := hx &&& 0x000fffffffffffff

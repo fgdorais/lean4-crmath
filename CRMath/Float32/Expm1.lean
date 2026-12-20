@@ -55,7 +55,8 @@ namespace CRMath.Expm1f
 end CRMath.Expm1f
 
 open CRMath CRMath.Expm1f DoubleDouble in
-/-- `exp x - 1`, correctly rounded to nearest even. Port of CORE-MATH's `cr_expm1f`. -/
+/-- `exp x - 1`, correctly rounded to nearest even. `expm1 (-∞) = -1`, and a zero argument keeps its
+sign. Port of CORE-MATH's `cr_expm1f`. -/
 @[expose] public def Float32.crExpm1 (x : Float32) : Float32 :=
   let ux := x.toBits
   let ax := ux <<< 1

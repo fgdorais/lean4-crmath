@@ -213,7 +213,8 @@ and `th + tl ≈ 2 ^ ((jt % 2 ^ 12) / 2 ^ 12)`. -/
 end CRMath.Exp
 
 open CRMath CRMath.Exp DoubleDouble in
-/-- `exp x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_exp`. -/
+/-- `exp x`, correctly rounded to nearest even. `exp (-∞) = +0` and `exp ∞ = ∞`. Port of CORE-MATH's
+`cr_exp`. -/
 @[expose] public def Float.crExp (x : Float) : Float :=
   let iu := x.toBits
   let aix := iu &&& 0x7fffffffffffffff
