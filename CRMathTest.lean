@@ -25,3 +25,11 @@ import CRMathTest.Pow
 import CRMathTest.Special
 import CRMathTest.Symmetry
 import CRMathTest.Bits
+
+/-!
+# CRMath tests
+
+Built by CI: sampled comparisons with CORE-MATH's C code (or, for `crExpm1`, with mpmath), kernel
+reductions on the fast and accurate paths, special values and symmetries. The full checks are
+`scripts/check.sh` and `scripts/check_vectors.sh`; see the README.
+-/

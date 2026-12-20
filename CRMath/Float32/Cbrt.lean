@@ -29,7 +29,8 @@ namespace CRMath.Cbrtf
 end CRMath.Cbrtf
 
 open CRMath CRMath.Cbrtf in
-/-- `∛x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_cbrtf`. -/
+/-- `∛x`, correctly rounded to nearest even. Odd, so `-0` and `-∞` give `-0` and `-∞`. Port of
+CORE-MATH's `cr_cbrtf`. -/
 @[expose] public def Float32.crCbrt (x : Float32) : Float32 :=
   let u := x.toBits
   let au := u <<< 1

@@ -53,7 +53,8 @@ exponent shifted by `j >> 5`). -/
 end CRMath.Sinhf
 
 open CRMath CRMath.Sinhf DoubleDouble in
-/-- `sinh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_sinhf`. -/
+/-- `sinh x`, correctly rounded to nearest even. Odd, with `sinh (±∞) = ±∞`. Port of CORE-MATH's
+`cr_sinhf`. -/
 @[expose] public def Float32.crSinh (x : Float32) : Float32 :=
   let z := widen x
   let ux := x.toBits <<< 1

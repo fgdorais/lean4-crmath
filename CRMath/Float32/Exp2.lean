@@ -65,7 +65,8 @@ namespace CRMath.Exp2f
 end CRMath.Exp2f
 
 open CRMath CRMath.Exp2f in
-/-- `2 ^ x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_exp2f`. -/
+/-- `2 ^ x`, correctly rounded to nearest even. `exp2 (-∞) = +0` and `exp2 ∞ = ∞`. Port of
+CORE-MATH's `cr_exp2f`. -/
 @[expose] public def Float32.crExp2 (x : Float32) : Float32 :=
   let tu := x.toBits
   match (if tu &&& 0xffff == 0 then exact tu else none) with

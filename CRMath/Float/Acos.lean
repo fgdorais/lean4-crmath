@@ -102,8 +102,8 @@ t * P(t))`, with error bound `eps`. -/
 end CRMath.Acos
 
 open CRMath CRMath.Acos DoubleDouble in
-/-- `acos x` in radians (in `[0, π]` before rounding), correctly rounded to nearest even. Port of
-CORE-MATH's `cr_acos`. -/
+/-- `acos x` in radians (in `[0, π]` before rounding), correctly rounded to nearest even.
+`acos 1 = +0`, and `acos x` is NaN for `|x| > 1`. Port of CORE-MATH's `cr_acos`. -/
 @[expose] public def Float.crAcos (x : Float) : Float :=
   let ux := x.toBits
   let ax := ux <<< 1

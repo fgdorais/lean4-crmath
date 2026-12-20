@@ -2945,7 +2945,10 @@ and `x0` the original base. -/
 end CRMath.Pow
 
 open CRMath CRMath.Pow in
-/-- `x ^ y`, correctly rounded to nearest even. Port of CORE-MATH's `cr_pow`. -/
+/-- `x ^ y`, correctly rounded to nearest even. Special cases are those of C (C99 Annex F):
+`pow x (±0) = 1` and `pow 1 y = 1` for all `x` and `y`, NaN included; `pow (-1) (±∞) = 1`; `pow x y`
+is NaN for negative `x` and finite non-integer `y`; `pow (±0) y` is `±∞` for a negative odd integer
+`y` and `∞` for other negative `y`. Port of CORE-MATH's `cr_pow`. -/
 @[expose] public def Float.crPow (x y : Float) : Float :=
   let xu := x.toBits
   let yu := y.toBits

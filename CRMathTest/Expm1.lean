@@ -5,8 +5,8 @@ import CRMathTest.Basic
 
 A sample of the test vectors in `test/vectors` (expected results computed with mpmath and
 rounded exactly; see `test/vectors/gen-expm1.py`), plus a few kernel reductions. The full
-vectors and the exhaustive `Float32` comparison are run with the `crmath-check` executable;
-see the README.
+vectors are checked by `scripts/check_vectors.sh expm1`, and the comparison with CORE-MATH's C code
+(exhaustive for `Float32`) by `scripts/check.sh expm1`.
 -/
 
 namespace CRMathTest.Expm1

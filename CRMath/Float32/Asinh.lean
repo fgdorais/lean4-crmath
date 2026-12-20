@@ -154,7 +154,8 @@ namespace CRMath.Asinhf
 end CRMath.Asinhf
 
 open CRMath CRMath.Asinhf DoubleDouble in
-/-- `asinh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_asinhf`. -/
+/-- `asinh x`, correctly rounded to nearest even. Odd, with `asinh (±∞) = ±∞`. Port of CORE-MATH's
+`cr_asinhf`. -/
 @[expose] public def Float32.crAsinh (x : Float32) : Float32 :=
   let tu := x.toBits &&& 0x7fffffff
   let xs := widen x

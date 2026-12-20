@@ -46,8 +46,8 @@ namespace CRMath.Acosf
 end CRMath.Acosf
 
 open CRMath CRMath.Acosf in
-/-- `acos x` in radians (in `[0, π]` before rounding), correctly rounded to nearest even. Port of
-CORE-MATH's `cr_acosf`. -/
+/-- `acos x` in radians (in `[0, π]` before rounding), correctly rounded to nearest even.
+`acos 1 = +0`, and `acos x` is NaN for `|x| > 1`. Port of CORE-MATH's `cr_acosf`. -/
 @[expose] public def Float32.crAcos (x : Float32) : Float32 :=
   let ux := x.toBits
   let ax := ux <<< 1

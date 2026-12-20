@@ -292,7 +292,8 @@ where
 end CRMath.Log2
 
 open CRMath CRMath.Log2 DoubleDouble in
-/-- `log₂ x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_log2`. -/
+/-- `log₂ x`, correctly rounded to nearest even. `log₂ (±0) = -∞`, `log₂ ∞ = ∞`, and `log₂ x` is NaN
+for negative `x` (`-∞` included). Port of CORE-MATH's `cr_log2`. -/
 @[expose] public def Float.crLog2 (x : Float) : Float :=
   let u := x.toBits
   if u == 0 || u == 0x8000000000000000 then -1.0 / 0.0 -- ±0

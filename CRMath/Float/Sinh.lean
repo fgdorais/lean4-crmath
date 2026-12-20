@@ -228,7 +228,8 @@ exceptional cases (the end of `cr_sinh`). -/
 end CRMath.Sinh
 
 open CRMath CRMath.Sinh in
-/-- `sinh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_sinh`. -/
+/-- `sinh x`, correctly rounded to nearest even. Odd, with `sinh (±∞) = ±∞`. Port of CORE-MATH's
+`cr_sinh`. -/
 @[expose] public def Float.crSinh (x : Float) : Float :=
   let ax := x.abs
   let aix := ax.toBits

@@ -27,7 +27,8 @@ namespace CRMath.Acoshf
 end CRMath.Acoshf
 
 open CRMath CRMath.Acoshf in
-/-- `acosh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_acoshf`. -/
+/-- `acosh x`, correctly rounded to nearest even. `acosh 1 = +0`, `acosh ∞ = ∞`, and `acosh x` is
+NaN for `x < 1`. Port of CORE-MATH's `cr_acoshf`. -/
 @[expose] public def Float32.crAcosh (x : Float32) : Float32 :=
   let tu := x.toBits
   if tu ≤ 0x3f800000 || tu ≥ 0x7f800000 then -- `as_special`

@@ -401,7 +401,8 @@ open DoubleDouble
 end CRMath.Log10
 
 open CRMath CRMath.Log10 DoubleDouble in
-/-- `log₁₀ x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_log10`. -/
+/-- `log₁₀ x`, correctly rounded to nearest even. `log₁₀ (±0) = -∞`, `log₁₀ ∞ = ∞`, and `log₁₀ x` is
+NaN for negative `x` (`-∞` included). Port of CORE-MATH's `cr_log10`. -/
 @[expose] public def Float.crLog10 (x : Float) : Float :=
   let u := x.toBits
   let e := (u >>> 52).toInt64 - 0x3ff

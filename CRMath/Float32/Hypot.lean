@@ -17,7 +17,8 @@ are not modeled. Lean has no signaling NaNs, so `hypot ±∞ sNaN` is `+∞` her
 
 open CRMath in
 /-- `√(x ^ 2 + y ^ 2)`, correctly rounded to nearest even, without undue overflow or underflow.
-Port of CORE-MATH's `cr_hypotf`. -/
+`hypot x y = ∞` when `x` or `y` is infinite, even if the other is NaN. Port of CORE-MATH's
+`cr_hypotf`. -/
 @[expose] public def Float32.crHypot (x y : Float32) : Float32 :=
   let ax := x.abs
   let ay := y.abs
