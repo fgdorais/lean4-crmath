@@ -94,7 +94,8 @@ end CRMath.Hypot
 
 open CRMath CRMath.Hypot DoubleDouble in
 /-- `√(x ^ 2 + y ^ 2)`, correctly rounded to nearest even, without undue overflow or underflow.
-Port of CORE-MATH's `cr_hypot`. -/
+`hypot x y = ∞` when `x` or `y` is infinite, even if the other is NaN. Port of CORE-MATH's
+`cr_hypot`. -/
 @[expose] public def Float.crHypot (x y : Float) : Float :=
   let emsk : UInt64 := 0x7ff0000000000000
   let xb := x.toBits

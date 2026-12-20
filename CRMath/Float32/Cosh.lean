@@ -26,7 +26,8 @@ namespace CRMath.Coshf
 end CRMath.Coshf
 
 open CRMath CRMath.Sinhf DoubleDouble in
-/-- `cosh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_coshf`. -/
+/-- `cosh x`, correctly rounded to nearest even. Even, with `cosh (±∞) = ∞`. Port of CORE-MATH's
+`cr_coshf`. -/
 @[expose] public def Float32.crCosh (x : Float32) : Float32 :=
   let z := widen x
   let ax := x.toBits <<< 1

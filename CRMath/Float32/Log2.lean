@@ -78,7 +78,8 @@ namespace CRMath.Log2f
 end CRMath.Log2f
 
 open CRMath CRMath.Log2f in
-/-- `log₂ x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_log2f`. -/
+/-- `log₂ x`, correctly rounded to nearest even. `log₂ (±0) = -∞`, `log₂ ∞ = ∞`, and `log₂ x` is NaN
+for negative `x` (`-∞` included). Port of CORE-MATH's `cr_log2f`. -/
 @[expose] public def Float32.crLog2 (x : Float32) : Float32 :=
   let ux := x.toBits
   if ux == 0 || ux ≥ 0x7f800000 then logSpecial32 x

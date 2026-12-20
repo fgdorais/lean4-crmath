@@ -97,7 +97,8 @@ namespace CRMath.Atanhf
 end CRMath.Atanhf
 
 open CRMath CRMath.Atanhf in
-/-- `atanh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_atanhf`. -/
+/-- `atanh x`, correctly rounded to nearest even. Odd, with `atanh (±1) = ±∞`; `atanh x` is NaN for
+`|x| > 1`. Port of CORE-MATH's `cr_atanhf`. -/
 @[expose] public def Float32.crAtanh (x : Float32) : Float32 :=
   let ux := x.toBits
   let ax := ux <<< 1

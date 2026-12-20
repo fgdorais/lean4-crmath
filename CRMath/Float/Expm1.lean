@@ -295,7 +295,8 @@ open DoubleDouble
 end CRMath.Expm1
 
 open CRMath CRMath.Expm1 DoubleDouble in
-/-- `exp x - 1`, correctly rounded to nearest even. Port of CORE-MATH's `cr_expm1`. -/
+/-- `exp x - 1`, correctly rounded to nearest even. `expm1 (-∞) = -1`, and a zero argument keeps its
+sign. Port of CORE-MATH's `cr_expm1`. -/
 @[expose] public def Float.crExpm1 (x : Float) : Float :=
   let iu := x.toBits
   let aix := iu &&& 0x7fffffffffffffff

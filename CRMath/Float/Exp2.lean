@@ -226,7 +226,8 @@ where
 end CRMath.Exp2
 
 open CRMath CRMath.Exp2 DoubleDouble in
-/-- `2 ^ x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_exp2`. -/
+/-- `2 ^ x`, correctly rounded to nearest even. `exp2 (-∞) = +0` and `exp2 ∞ = ∞`. Port of
+CORE-MATH's `cr_exp2`. -/
 @[expose] public def Float.crExp2 (x : Float) : Float :=
   let iu := x.toBits
   let ax := iu <<< 1

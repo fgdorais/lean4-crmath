@@ -673,7 +673,8 @@ namespace CRMath.Sin
 end CRMath.Sin
 
 open CRMath CRMath.Sin in
-/-- `sin x` (`x` in radians), correctly rounded to nearest even. Port of CORE-MATH's `cr_sin`. -/
+/-- `sin x` (`x` in radians), correctly rounded to nearest even. Odd; `sin (±∞)` is NaN. Port of
+CORE-MATH's `cr_sin`. -/
 @[expose] public def Float.crSin (x : Float) : Float :=
   let u := x.toBits
   let e := (u >>> 52) &&& 0x7ff

@@ -59,7 +59,8 @@ namespace CRMath.Log1pf
 end CRMath.Log1pf
 
 open CRMath CRMath.Log1pf DoubleDouble in
-/-- `log (1 + x)`, correctly rounded to nearest even. Port of CORE-MATH's `cr_log1pf`. -/
+/-- `log (1 + x)`, correctly rounded to nearest even. `log1p (-1) = -∞`, `log1p x` is NaN for
+`x < -1`, and a zero argument keeps its sign. Port of CORE-MATH's `cr_log1pf`. -/
 @[expose] public def Float32.crLog1p (x : Float32) : Float32 :=
   let ux := x.toBits
   let ax := ux &&& 0x7fffffff

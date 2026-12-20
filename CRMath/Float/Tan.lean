@@ -1262,7 +1262,8 @@ for `0 ≤ i < 256` (`SC`). -/
 end CRMath.Tan
 
 open CRMath CRMath.Tan in
-/-- `tan x` (`x` in radians), correctly rounded to nearest even. Port of CORE-MATH's `cr_tan`. -/
+/-- `tan x` (`x` in radians), correctly rounded to nearest even. Odd; `tan (±∞)` is NaN. Port of
+CORE-MATH's `cr_tan`. -/
 @[expose] public def Float.crTan (x : Float) : Float :=
   let u := x.toBits
   if (u >>> 52) &&& 0x7ff == 0x7ff then

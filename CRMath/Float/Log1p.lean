@@ -304,7 +304,8 @@ open DoubleDouble
 end CRMath.Log1p
 
 open CRMath CRMath.Log1p DoubleDouble in
-/-- `log (1 + x)`, correctly rounded to nearest even. Port of CORE-MATH's `cr_log1p`. -/
+/-- `log (1 + x)`, correctly rounded to nearest even. `log1p (-1) = -∞`, `log1p x` is NaN for
+`x < -1`, and a zero argument keeps its sign. Port of CORE-MATH's `cr_log1p`. -/
 @[expose] public def Float.crLog1p (x : Float) : Float :=
   let iu := x.toBits
   let ax := iu <<< 1

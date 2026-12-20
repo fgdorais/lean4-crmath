@@ -6,3 +6,12 @@ module
 
 public import CRMath.Float
 public import CRMath.Float32
+
+/-!
+# CRMath
+
+Correctly rounded elementary functions for `Float` and `Float32`, ported from CORE-MATH: `Float.cr*`
+and `Float32.cr*`, such as `Float.crExp` and `Float32.crAtan2`. Use `CRMath.Float` or
+`CRMath.Float32` to import the functions of one type only. See the README for the list of functions
+and how they are tested.
+-/

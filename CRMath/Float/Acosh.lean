@@ -139,7 +139,8 @@ where
 end CRMath.Acosh
 
 open CRMath CRMath.Acosh in
-/-- `acosh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_acosh`. -/
+/-- `acosh x`, correctly rounded to nearest even. `acosh 1 = +0`, `acosh ∞ = ∞`, and `acosh x` is
+NaN for `x < 1`. Port of CORE-MATH's `cr_acosh`. -/
 @[expose] public def Float.crAcosh (x : Float) : Float :=
   let ix := x.toBits
   if ix ≥ 0x7ff0000000000000 then -- x < 0, NaN or +∞

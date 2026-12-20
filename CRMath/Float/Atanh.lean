@@ -200,7 +200,8 @@ where
 end CRMath.Atanh
 
 open CRMath CRMath.Atanh in
-/-- `atanh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_atanh`. -/
+/-- `atanh x`, correctly rounded to nearest even. Odd, with `atanh (±1) = ±∞`; `atanh x` is NaN for
+`|x| > 1`. Port of CORE-MATH's `cr_atanh`. -/
 @[expose] public def Float.crAtanh (x : Float) : Float :=
   let ax := x.abs
   let aix := ax.toBits

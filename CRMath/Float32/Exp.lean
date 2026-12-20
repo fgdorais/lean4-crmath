@@ -48,7 +48,8 @@ namespace CRMath.Expf
 end CRMath.Expf
 
 open CRMath CRMath.Expf in
-/-- `exp x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_expf`. -/
+/-- `exp x`, correctly rounded to nearest even. `exp (-∞) = +0` and `exp ∞ = ∞`. Port of CORE-MATH's
+`cr_expf`. -/
 @[expose] public def Float32.crExp (x : Float32) : Float32 :=
   let tu := x.toBits
   let z := widen x

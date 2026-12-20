@@ -67,7 +67,8 @@ namespace CRMath.Tanf
 end CRMath.Tanf
 
 open CRMath CRMath.Tanf in
-/-- `tan x` (`x` in radians), correctly rounded to nearest even. Port of CORE-MATH's `cr_tanf`. -/
+/-- `tan x` (`x` in radians), correctly rounded to nearest even. Odd; `tan (±∞)` is NaN. Port of
+CORE-MATH's `cr_tanf`. -/
 @[expose] public def Float32.crTan (x : Float32) : Float32 :=
   let u := x.toBits
   let e := (u >>> 23) &&& 0xff

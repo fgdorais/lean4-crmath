@@ -42,7 +42,8 @@ namespace CRMath.Tanhf
 end CRMath.Tanhf
 
 open CRMath CRMath.Tanhf in
-/-- `tanh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_tanhf`. -/
+/-- `tanh x`, correctly rounded to nearest even. Odd, with `tanh (±∞) = ±1`. Port of CORE-MATH's
+`cr_tanhf`. -/
 @[expose] public def Float32.crTanh (x : Float32) : Float32 :=
   let ux := x.toBits
   let e := (ux >>> 23) &&& 0xff

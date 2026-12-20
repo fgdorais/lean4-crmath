@@ -122,7 +122,9 @@ end CRMath.Atan2f
 
 open CRMath CRMath.Atan2f in
 /-- `atan2 y x`, the argument of `x + i y` in radians (in `[-π, π]` before rounding), correctly
-rounded to nearest even. Port of CORE-MATH's `cr_atan2f`. -/
+rounded to nearest even. Zeros and infinities are handled as in C (C99 Annex F), for example
+`atan2 (±0) (-0) = ±π`, `atan2 (±0) (+0) = ±0` and `atan2 ∞ (-∞) = 3π/4` (rounded). Port of
+CORE-MATH's `cr_atan2f`. -/
 @[expose] public def Float32.crAtan2 (y x : Float32) : Float32 :=
   let ux := x.toBits
   let uy := y.toBits

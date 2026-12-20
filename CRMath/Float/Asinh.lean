@@ -436,7 +436,8 @@ where
 end CRMath.Asinh
 
 open CRMath CRMath.Asinh in
-/-- `asinh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_asinh`. -/
+/-- `asinh x`, correctly rounded to nearest even. Odd, with `asinh (±∞) = ±∞`. Port of CORE-MATH's
+`cr_asinh`. -/
 @[expose] public def Float.crAsinh (x : Float) : Float :=
   let ax := x.abs
   let u := ax.toBits

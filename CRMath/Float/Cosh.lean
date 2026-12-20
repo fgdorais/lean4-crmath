@@ -91,7 +91,8 @@ exceptional cases (the end of `cr_cosh`). -/
 end CRMath.Cosh
 
 open CRMath CRMath.Cosh in
-/-- `cosh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_cosh`. -/
+/-- `cosh x`, correctly rounded to nearest even. Even, with `cosh (±∞) = ∞`. Port of CORE-MATH's
+`cr_cosh`. -/
 @[expose] public def Float.crCosh (x : Float) : Float :=
   let ax := x.abs
   let aix := ax.toBits
