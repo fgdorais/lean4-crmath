@@ -71,6 +71,7 @@ Then, for each new function `fn`:
 6. Add special values to `CRMathTest/Special.lean`, and the function to
    `CRMathTest/Symmetry.lean` if it is odd or even.
 7. Add `fn` to `test/vectors/gen.py` and generate its vectors.
+8. Regenerate `BENCHMARKS.md` with `scripts/bench.sh` (on an idle machine).
 
 ## Checking
 
