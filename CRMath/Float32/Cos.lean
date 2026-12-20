@@ -46,7 +46,7 @@ namespace CRMath.Cosf
   let ax := x.toBits &&& 0x7fffffff
   match st.find? (·.1 == ax) with
   | some (_, rh, rl) => rh + rl
-  | none => Float.toFloat32RN r
+  | none => narrow r
 
 /-- `cr_cosf` for `|x| > 2 ^ 26`, NaN and infinities (`as_cosf_big`). -/
 @[expose] public def big (x : Float32) : Float32 :=
@@ -62,7 +62,7 @@ namespace CRMath.Cosf
     let c0 := tb[(ia &&& 31).toNat]!
     let r := c0 + z * (aa * s0 - bb * (z * c0))
     let tail := (r.toBits + 6) &&& 0xfffffff
-    if tail ≤ 12 then database x r else Float.toFloat32RN r
+    if tail ≤ 12 then database x r else narrow r
 
 end CRMath.Cosf
 
@@ -74,16 +74,14 @@ open CRMath CRMath.Cosf in
     if ax < 0x74000000 then 0.5 * Float32.fma x (-x) 2.0
     else big x
   else
-    let z0 := Float32.toFloatExact x
-    let r : Option (Float × UInt32) :=
-      if ax < 0x82a41896 then
-        if ax == 0x812d97c8 then none else some (Sinf.rltl0 z0)
-      else some (Sinf.rltl z0)
-    match r with
-    | none => database x 0.0
-    | some (z, ia) =>
+    let z0 := widen x
+    let fin (zi : Float × UInt32) : Float32 :=
+      let (z, ia) := zi
       let z2 := z * z
       let (aa, bb) := Sinf.ab z2
       let c0 := tb[(ia &&& 31).toNat]!
       let s0 := tb[((ia + 8) &&& 31).toNat]!
-      Float.toFloat32RN ((c0 + aa * (z * s0)) - bb * (z2 * c0))
+      narrow ((c0 + aa * (z * s0)) - bb * (z2 * c0))
+    if ax < 0x82a41896 then
+      if ax == 0x812d97c8 then database x 0.0 else fin (Sinf.rltl0 z0)
+    else fin (Sinf.rltl z0)

@@ -46,14 +46,14 @@ The C code works with `u128` products; here the 4-word product is one `Nat`. -/
   (z, i)
 
 /-- Reduction modulo `π / 16` for `|x| < 2 ^ 28` (`rltl`). -/
-@[expose] public def rltl (x : Float) : Float × UInt32 :=
+@[expose, inline] public def rltl (x : Float) : Float × UInt32 :=
   let idl := hexf!"-0x1.b1bbead603d8bp-29" * x
   let idh := hexf!"0x1.45f306ep+2" * x
   let (id, q) := DoubleDouble.roundEvenInt idh
   ((idh - id) + idl, q.toUInt64.toUInt32)
 
 /-- Reduction modulo `π / 16` for small `|x|` (`rltl0`). -/
-@[expose] public def rltl0 (x : Float) : Float × UInt32 :=
+@[expose, inline] public def rltl0 (x : Float) : Float × UInt32 :=
   let idh := hexf!"0x1.45f306dc9c883p+2" * x
   let (id, q) := DoubleDouble.roundEvenInt idh
   (idh - id, q.toUInt64.toUInt32)
@@ -119,7 +119,7 @@ The C code works with `u128` products; here the 4-word product is one `Nat`. -/
     let (aa, bb) := ab z2
     let s0 := tb[(ia &&& 31).toNat]!
     let c0 := tb[((ia + 8) &&& 31).toNat]!
-    Float.toFloat32RN (s0 + z * (aa * c0 - bb * (z * s0)))
+    narrow (s0 + z * (aa * c0 - bb * (z * s0)))
 
 end CRMath.Sinf
 
@@ -134,16 +134,14 @@ open CRMath CRMath.Sinf in
       else (hexf32!"-0x1.555556p-3" * x) * (x * x) + x
     else big x
   else
-    let z0 := Float32.toFloatExact x
-    let r : Option (Float × UInt32) :=
-      if ax < 0x822d97c8 then
-        if ax == 0x7e75b8a2 || ax == 0x7f4f0654 then none else some (rltl0 z0)
-      else if ax == 0x8c333330 then none else some (rltl z0)
-    match r with
-    | none => database x 0.0
-    | some (z, ia) =>
+    let z0 := widen x
+    let fin (zi : Float × UInt32) : Float32 :=
+      let (z, ia) := zi
       let z2 := z * z
       let (aa, bb) := ab z2
       let s0 := tb[(ia &&& 31).toNat]!
       let c0 := tb[((ia + 8) &&& 31).toNat]!
-      Float.toFloat32RN ((s0 + aa * (z * c0)) - bb * (z2 * s0))
+      narrow ((s0 + aa * (z * c0)) - bb * (z2 * s0))
+    if ax < 0x822d97c8 then
+      if ax == 0x7e75b8a2 || ax == 0x7f4f0654 then database x 0.0 else fin (rltl0 z0)
+    else if ax == 0x8c333330 then database x 0.0 else fin (rltl z0)

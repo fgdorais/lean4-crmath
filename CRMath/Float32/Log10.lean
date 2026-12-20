@@ -94,7 +94,7 @@ open CRMath CRMath.Log10f in
   if ux == 0 || ux ≥ 0x7f800000 then logSpecial32 x
   else if ux == st[((ux >>> 24) &&& 0xf).toNat]! then -- x = 10 ^ n
     let je := (ux.toInt32 >>> 23).toUInt32 - 126
-    (((je * 0x4d104d4) >>> 28).toUInt64.toFloat).toFloat32RN
+    narrow ((je * 0x4d104d4) >>> 28).toUInt64.toFloat
   else
   let ux := -- normalize subnormals (the exponent field wraps below zero)
     if ux < 0x800000 then
@@ -107,8 +107,8 @@ open CRMath CRMath.Log10f in
   let z := Float.ofBits ((m.toUInt64 <<< 29) ||| 0x3ff0000000000000) * tr[j]! - 1
   let z2 := z * z
   let r := ((e * hexf!"0x1.34413509f79ffp-2" + tl[j]!) + z * b[0]!) + z2 * (b[1]! + z * b[2]!)
-  let ub := Float.toFloat32RN r
-  let lb := Float.toFloat32RN (r + hexf!"0x1.af23fp-34")
+  let ub := narrow r
+  let lb := narrow (r + hexf!"0x1.af23fp-34")
   if ub != lb then
     let f := z * ((c[0]! + z * c[1]!) + z2 * ((c[2]! + z * c[3]!) +
       z2 * (c[4]! + z * c[5]! + z2 * c[6]!)))
@@ -116,6 +116,6 @@ open CRMath CRMath.Log10f in
     let f := f + (tl[j]! - tl[0]!)
     let el := e * hexf!"0x1.34413509f7ap-2"
     let r := el + f
-    if r.toBits &&& 0xfffffff == 0 then Float.toFloat32RN (r + ((el - r) + f) * 32)
-    else Float.toFloat32RN r
+    if r.toBits &&& 0xfffffff == 0 then narrow (r + ((el - r) + f) * 32)
+    else narrow r
   else ub

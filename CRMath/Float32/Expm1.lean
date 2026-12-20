@@ -59,7 +59,7 @@ open CRMath CRMath.Expm1f DoubleDouble in
 @[expose] public def Float32.crExpm1 (x : Float32) : Float32 :=
   let ux := x.toBits
   let ax := ux <<< 1
-  let z := Float32.toFloatExact x
+  let z := widen x
   if ax < 0x7c400000 then -- |x| < 0.15625
     if ax < 0x676a09e8 then -- |x| < 0x1.6a09e8p-24
       if ax == 0 then x else Float32.fma x.abs hexf32!"0x1p-25" x
@@ -68,7 +68,7 @@ open CRMath CRMath.Expm1f DoubleDouble in
       let z4 := z2 * z2
       let r := z + z2 * ((b[0]! + z * b[1]!) + z2 * (b[2]! + z * b[3]!) +
         z4 * ((b[4]! + z * b[5]!) + z2 * (b[6]! + z * b[7]!)))
-      Float.toFloat32RN r
+      narrow r
   else if ax ≥ 0x8562e430 then -- |x| ≥ 0x1.62e43p+6
     if ax > 0xff000000 then x + x -- NaN
     else if ux >>> 31 != 0 then
@@ -85,8 +85,8 @@ open CRMath CRMath.Expm1f DoubleDouble in
     let c0 := c[0]! + h * c[1]!
     let sv := Float.ofBits (td[(u &&& 0x1f).toNat]! + ((u >>> 5) <<< 52))
     let r := (c0 + h2 * c2) * sv - 1.0
-    let ub := Float.toFloat32RN r
-    let lb := Float.toFloat32RN (r - sv * hexf!"0x1.3b3p-33")
+    let ub := narrow r
+    let lb := narrow (r - sv * hexf!"0x1.3b3p-33")
     if ub != lb then
       if ux > 0xc18aa123 then -1.0 + hexf32!"0x1p-26" -- x < -17.32
       else
@@ -96,5 +96,5 @@ open CRMath CRMath.Expm1f DoubleDouble in
         let w := s * h
         let r := (s - 1.0) + w * ((ch[0]! + h * ch[1]!) +
           h2 * ((ch[2]! + h * ch[3]!) + h2 * (ch[4]! + h * ch[5]!)))
-        Float.toFloat32RN r
+        narrow r
     else ub

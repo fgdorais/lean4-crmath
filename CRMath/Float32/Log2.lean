@@ -90,19 +90,19 @@ open CRMath CRMath.Log2f in
     else ux
   let e := ((ux.toInt32 >>> 23) - 0x7f).toFloat
   let m := ux &&& 0x7fffff
-  if m == 0 then Float.toFloat32RN e
+  if m == 0 then narrow e
   else
   let j := ((m + 0x10000) >>> 17).toNat
   let z := Float.ofBits ((m.toUInt64 <<< 29) ||| 0x3ff0000000000000) * ix[j]! - 1.0
   let z2 := z * z
   let el := e - lix[j]!
   let f := (el + z * b[0]!) + z2 * (b[1]! + z * b[2]!)
-  let lb := Float.toFloat32RN f
-  let ub := Float.toFloat32RN (f + hexf!"0x1.661p-32")
+  let lb := narrow f
+  let ub := narrow (f + hexf!"0x1.661p-32")
   if lb == ub then lb
   else
     let c0 := c[0]! + z * c[1]!
     let c2 := c[2]! + z * c[3]!
     let c4 := c[4]! + z * c[5]!
     let c0 := c0 + z2 * (c2 + z2 * c4)
-    Float.toFloat32RN (el + z * c0)
+    narrow (el + z * c0)

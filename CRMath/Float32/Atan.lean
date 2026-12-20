@@ -40,14 +40,14 @@ of CORE-MATH's `cr_atanf`. -/
   let ta := ux &&& 0x7fffffff
   if ta ≥ 0x4c700518 then -- |x| ≥ 0x1.e00a3p+25
     if ta > 0x7f800000 then x + x -- NaN
-    else Float.toFloat32RN (Float.copySign hexf!"0x1.921fb54442d18p+0" (Float32.toFloatExact x))
+    else narrow (Float.copySign hexf!"0x1.921fb54442d18p+0" (widen x))
   else if e < 127 - 13 then -- |x| < 2^-13
     if e < 127 - 25 then -- |x| < 2^-25
       if ux <<< 1 == 0 then x else Float32.fma (-x) x.abs x
     else Float32.fma (hexf32!"-0x1.555556p-2" * x) (x * x) x
   else
-    let z := Float32.toFloatExact x
-    let z := if gt then 1.0 / z else z
+    let z := widen x
+    let z := if gt then hexf!"0x1p0" / z else z
     let z2 := z * z
     let z4 := z2 * z2
     let z8 := z4 * z4
@@ -67,8 +67,8 @@ of CORE-MATH's `cr_atanf`. -/
     let cd4 := cd4 + z4 * cd6
     let cd0 := cd0 + z8 * cd4
     let r := cn0 / cd0
-    if !gt then Float.toFloat32RN r
+    if !gt then narrow r
     else
       -- `atan x + atan (1 / x) = sign x * π / 2`
-      Float.toFloat32RN
+      narrow
         ((Float.copySign hexf!"0x1.0fdaa22168c23p-7" z - r) + Float.copySign hexf!"0x1.9p0" z)

@@ -30,18 +30,18 @@ namespace CRMath.Acosf
 /-- Accurate path of `cr_acosf`, for `|x| < 1`. -/
 @[expose] public def accurate (x : Float32) (ax : UInt32) : Float32 :=
   let ux := x.toBits
-  let xs := Float32.toFloatExact x
+  let xs := widen x
   if ax < 0x7e000000 then -- |x| < 0.5
     if ux == 0x328885a3 then hexf32!"0x1.921fb6p+0" + hexf32!"0x1p-25"
     else if ux == 0x39826222 then hexf32!"0x1.920f6ap+0" + hexf32!"0x1p-25"
     else
       let x2 := xs * xs
-      Float.toFloat32RN ((Asinf.pi2 - xs) - (xs * x2) * Asinf.poly12 x2 Asinf.c1)
+      narrow ((Asinf.pi2 - xs) - (xs * x2) * Asinf.poly12 x2 Asinf.c1)
   else
     let z := 1.0 - xs.abs
     let s := Float.copySign z.sqrt xs
     let o := if ux >>> 31 == 0 then 0.0 else hexf!"0x1.921fb54442d18p+1"
-    Float.toFloat32RN (o + s * Asinf.poly12 z Asinf.c2)
+    narrow (o + s * Asinf.poly12 z Asinf.c2)
 
 end CRMath.Acosf
 
@@ -59,7 +59,7 @@ CORE-MATH's `cr_acosf`. -/
   else if ax < 0x7ec2a1dc then -- |x| < 0x1.c2a1dcp-1
     if ax < 0x40000000 then hexf32!"0x1.921fb6p+0" + hexf32!"-0x1.777a5cp-25" -- |x| < 2^-63
     else
-      let z := Float32.toFloatExact x
+      let z := widen x
       let z2 := z * z
       let z4 := z2 * z2
       let z8 := z4 * z4
@@ -68,7 +68,7 @@ CORE-MATH's `cr_acosf`. -/
           z8 * ((b[4]! + z2 * b[5]!) + z4 * (b[6]! + z2 * b[7]!))) +
         z16 * (((b[8]! + z2 * b[9]!) + z4 * (b[10]! + z2 * b[11]!)) +
           z8 * ((b[12]! + z2 * b[13]!) + z4 * (b[14]! + z2 * b[15]!))))
-      let ub := Float.toFloat32RN (hexf!"0x1.921fb54574191p+0" - r)
-      let lb := Float.toFloat32RN (hexf!"0x1.921fb543118ap+0" - r)
+      let ub := narrow (hexf!"0x1.921fb54574191p+0" - r)
+      let lb := narrow (hexf!"0x1.921fb543118ap+0" - r)
       if ub == lb then ub else accurate x ax
   else accurate x ax

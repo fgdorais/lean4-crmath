@@ -29,8 +29,8 @@ Port of CORE-MATH's `cr_hypotf`. -/
     else ax + ay
   else
   let (big, small) := if tx ≥ ty then (ax, ay) else (ay, ax)
-  let xd := Float32.toFloatExact big
-  let yd := Float32.toFloatExact small
+  let xd := widen big
+  let yd := widen small
   let x2 := xd * xd
   let y2 := yd * yd
   let r2 := x2 + y2
@@ -38,11 +38,11 @@ Port of CORE-MATH's `cr_hypotf`. -/
   else
   let r := r2.sqrt
   let tu := r.toBits
-  let c := Float.toFloat32RN r
+  let c := narrow r
   if tu > 0x47efffffe0000000 then c -- r > 0x1.fffffep+127
   else if ((tu + 1) &&& 0xfffffff) > 2 then c
   else
-  let cd := Float32.toFloatExact c
+  let cd := widen c
   if (cd * cd - x2) - y2 == 0.0 then c
   else
   let ir2 := 0.5 / r2
@@ -57,4 +57,4 @@ Port of CORE-MATH's `cr_hypotf`. -/
     if tu &&& 0xfffffff == 0 then
       if rl > 0.0 then tu + 1 else if rl < 0.0 then tu - 1 else tu
     else tu
-  Float.toFloat32RN (Float.ofBits tu)
+  narrow (Float.ofBits tu)

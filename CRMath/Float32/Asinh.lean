@@ -157,7 +157,7 @@ open CRMath CRMath.Asinhf DoubleDouble in
 /-- `asinh x`, correctly rounded to nearest even. Port of CORE-MATH's `cr_asinhf`. -/
 @[expose] public def Float32.crAsinh (x : Float32) : Float32 :=
   let tu := x.toBits &&& 0x7fffffff
-  let xs := Float32.toFloatExact x
+  let xs := widen x
   if tu ≤ 0x3e815667 then -- |x| ≤ 0x1.02accep-2
     if tu ≤ 0x39ddb3d7 then -- |x| ≤ 0x1.bb67aep-12
       if tu == 0 then x else Float32.fma x hexf32!"-0x1p-25" x
@@ -167,9 +167,9 @@ open CRMath CRMath.Asinhf DoubleDouble in
       let x8 := x4 * x4
       let f := x2 * (((c[0]! + x2 * c[1]!) + x4 * (c[2]! + x2 * c[3]!)) +
         x8 * ((c[4]! + x2 * c[5]!) + x4 * (c[6]! + x2 * c[7]!)))
-      Float.toFloat32RN (xs - xs * f)
+      narrow (xs - xs * f)
   else if tu ≥ 0x7f800000 then x + x -- ±∞ or NaN
   else
     let xd := xs.abs
     let x2 := xd * xd
-    Float.toFloat32RN (Float.copySign (logPart (xd + (x2 + 1.0).sqrt)) xs)
+    narrow (Float.copySign (logPart (xd + (x2 + 1.0).sqrt)) xs)
