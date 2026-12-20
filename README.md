@@ -79,7 +79,7 @@ unfold the functions, and they may change in any release.
 `crmath-check bench N` times each function on `N` pseudo-random inputs, and `native/bench.c`
 (`make -C native bench`) times CORE-MATH's C code on the same inputs. `scripts/bench.sh` runs both
 and writes [BENCHMARKS.md](BENCHMARKS.md). On an x86-64 cloud machine, the `Float32` functions take
-1.3 to 2.5 times as long as the C code and the `Float` functions mostly 1.5 to 4 times as long;
+1.3 to 2.7 times as long as the C code and the `Float` functions mostly 1.5 to 4 times as long;
 `Float` `sin`, `cos` and `tan` are slower.
 
 The `Float32` functions compute in `Float`. The conversions `CRMath.widen` and `CRMath.narrow` have
