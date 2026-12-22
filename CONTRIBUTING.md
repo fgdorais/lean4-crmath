@@ -5,6 +5,14 @@ pinned to commit `97a2730`. A port is correct when it agrees with the C code bit
 payloads aside) and with the mpmath test vectors, so most of this guide is about translating the C
 faithfully and checking the result.
 
+## Before you start
+
+The functions left to port and other open tasks are listed in
+[issue #16](https://github.com/fgdorais/lean4-crmath/issues/16). Check its comments to see what is
+already taken. Then, before you start, comment there with what you plan to do (which functions, and
+for which types) and the date by which you expect to open a pull request. If your plans or your date
+change, post an update. Announce work that is not on the list in the same way.
+
 ## Layout
 
 | Path | Contents |
