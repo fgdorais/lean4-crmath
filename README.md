@@ -34,7 +34,8 @@ specially in C (`hypot ±∞ sNaN` is NaN there) sees a quiet NaN here.
 
 These are the 20 functions that core has for each type, plus `crExpm1`, `crLog1p` and `crHypot`: 46
 of CORE-MATH's 83 `binary32` and `binary64` functions. Ports of the others (`exp10`, `exp2m1`,
-`log2p1`, `sinpi`, `erf`, `lgamma`, `tgamma`, `rsqrt` and so on) are in progress.
+`log2p1`, `sinpi`, `erf`, `lgamma`, `tgamma`, `rsqrt` and so on) are listed in
+[issue #16](https://github.com/fgdorais/lean4-crmath/issues/16).
 
 This is a cell of the Batteries Cell Network: it is kept compatible with
 [Batteries](https://github.com/leanprover-community/batteries) and the other cells.
@@ -121,7 +122,9 @@ scripts/check_vectors.sh    # test vectors only
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how the ports are written and checked, and for the
-steps to add a function.
+steps to add a function. Open tasks are listed in
+[issue #16](https://github.com/fgdorais/lean4-crmath/issues/16). Before you start on one, please
+comment there with what you plan to do and when you expect to finish.
 
 ## License
 
