@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import Batteries.Util.HexFloat
+meta import CRMath.Util.HexFloat
 
 /-!
 # 128-bit floating-point numbers for accurate paths

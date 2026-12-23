@@ -4,7 +4,7 @@ Copyright (c) 2022-2026 CERN and Inria. Authors: Tom Hubrecht and Paul Zimmerman
 -/
 module
 
-meta import Batteries.Util.HexFloat
+meta import CRMath.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Util.DoubleDouble
 public import CRMath.Util.DInt

@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Batteries.Data.Float.ErrorFree
 
 /-!
 # Double-double helpers
@@ -18,15 +17,21 @@ allocate the pairs.
 
 namespace CRMath.DoubleDouble
 
+@[expose, inline] public def twoSum (a b : Float) : Float × Float :=
+  let s := a + b
+  let b' := s - a
+  let a' := s - b'
+  (s, (a - a') + (b - b'))
+
 /-- Fast two-sum: `s + e = x + y` exactly when `|x| ≥ |y|` (or `x = 0`). -/
 @[expose, inline] public def fastTwoSum (x y : Float) : Float × Float :=
   let s := x + y
   let z := s - x
   (s, y - z)
 
-/-- Sum of two double-doubles using `Float.twoSum` on the high parts (`sum`). -/
+/-- Sum of two double-doubles using `CRMath.DoubleDouble.twoSum` on the high parts (`sum`). -/
 @[expose, inline] public def sumDD (xh xl yh yl : Float) : Float × Float :=
-  let (sh, sl) := Float.twoSum xh yh
+  let (sh, sl) := CRMath.DoubleDouble.twoSum xh yh
   (sh, (xl + yl) + sl)
 
 /-- Sum of two double-doubles. -/

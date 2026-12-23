@@ -4,33 +4,23 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Batteries.Data.Float.Bits
-public import Batteries.Data.Float.Convert
 
 /-!
 # Conversion helpers
 
-The `Float32` ↔ `Float` conversions are `widen` and `narrow`. Their logical models are
-`Float32.toFloatExact` and `Float.toFloat32RN` from Batteries, which, unlike core's casts, unfold in
-the kernel. Those work bit by bit, which makes them several times slower than a C cast, so the
-compiled code uses core's `Float32.toFloat` and `Float.toFloat32` (the C casts) instead.
-
-The two agree on every input: both are the IEEE 754 `convertFormat` operations with rounding to
-nearest, ties to even, and they differ only in the payload of a NaN result, which `toBits` does not
-expose because it maps every NaN to the canonical one.
+The `Float32` ↔ `Float` conversions are `widen` and `narrow`. They are core's casts, which have a
+logical model and compile to the C casts.
 -/
 
 namespace CRMath
 
-/-- Exact conversion from `Float32` to `Float`. Its logical model is `Float32.toFloatExact`, and it
-compiles to the C cast `(double)x`. -/
-@[expose, implemented_by Float32.toFloat]
-public def widen (x : Float32) : Float := x.toFloatExact
+/-- Exact conversion from `Float32` to `Float`. -/
+@[expose, inline]
+public def widen (x : Float32) : Float := x.toFloat
 
-/-- Conversion from `Float` to `Float32`, rounding to nearest with ties to even. Its logical model
-is `Float.toFloat32RN`, and it compiles to the C cast `(float)x`. -/
-@[expose, implemented_by Float.toFloat32]
-public def narrow (x : Float) : Float32 := x.toFloat32RN
+/-- Conversion from `Float` to `Float32`, rounding to nearest with ties to even. -/
+@[expose, inline]
+public def narrow (x : Float) : Float32 := x.toFloat32
 
 /-- Special values of the logarithms on `Float32`: `±0 ↦ -∞`, `+∞ ↦ +∞`, NaN ↦ NaN, and
 negative ↦ NaN (`as_special` in CORE-MATH's `logf`, `log2f` and `log10f`). -/

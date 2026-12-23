@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import Batteries.Util.HexFloat
+meta import CRMath.Util.HexFloat
 public import CRMath.Float32.Sinh
 
 /-!

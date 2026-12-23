@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import Batteries.Util.HexFloat
+meta import CRMath.Util.HexFloat
 public import CRMath.Float.Asinh
 
 /-!
@@ -25,7 +25,7 @@ open DoubleDouble
 
 /-- Sum of two double-doubles (`adddd` of `acosh.c`). -/
 @[expose, inline] public def addDD (xh xl ch cl : Float) : Float × Float :=
-  let (s, l) := Float.twoSum xh ch
+  let (s, l) := CRMath.DoubleDouble.twoSum xh ch
   (s, l + (xl + cl))
 
 /-- Coefficients of `as_acosh_one` (pairs `(high, low)`). -/

@@ -1,5 +1,5 @@
 import CRMath
-import Batteries.Util.HexFloat
+import CRMath.Util.HexFloat
 
 /-!
 # `crmath-check`
@@ -227,37 +227,6 @@ def bench (n : Nat) (sel : List String) : IO UInt32 := do
   time64₂ sel "f64.pow" n 0.1 10 (-20) 20 Float.crPow
   return 0
 
-/-- Checks that `CRMath.widen` and `CRMath.narrow`, which compile to C casts, agree with their
-logical models `Float32.toFloatExact` and `Float.toFloat32RN` (run bit by bit), on the `Float32`
-inputs with index in block `blk` (`2 ^ 20` inputs): `widen` on each input `x`; `narrow` on `x`, on
-the midpoint above it (a tie for normal `x`) and on the two `Float`s next to that midpoint; and
-`narrow` on `2 ^ 12` random `Float` bit patterns. Returns the number of mismatches; NaNs compare equal. -/
-def convBlock (blk : UInt32) : IO Nat := do
-  let same64 (a b : Float) := a.toBits == b.toBits || (a.isNaN && b.isNaN)
-  let same32 (a b : Float32) := a.toBits == b.toBits || (a.isNaN && b.isNaN)
-  let mut bad := 0
-  for i in [0:1 <<< 20] do
-    let x := (blk <<< 20) + i.toUInt32
-    let f := Float32.ofBits x
-    let w := CRMath.widen f
-    unless same64 w f.toFloatExact do
-      bad := bad + 1
-      if bad ≤ 10 then IO.println s!"MISMATCH widen {hexN 8 x.toUInt64}"
-    let m := w.toBits + ((1 : UInt64) <<< 28)
-    for b in [w.toBits, m - 1, m, m + 1] do
-      let d := Float.ofBits b
-      unless same32 (CRMath.narrow d) d.toFloat32RN do
-        bad := bad + 1
-        if bad ≤ 10 then IO.println s!"MISMATCH narrow {hexN 16 b}"
-  let mut st : UInt64 := 0x9e3779b97f4a7c15 + blk.toUInt64
-  for _ in [0:1 <<< 12] do
-    st := lcg st
-    let d := Float.ofBits st
-    unless same32 (CRMath.narrow d) d.toFloat32RN do
-      bad := bad + 1
-      if bad ≤ 10 then IO.println s!"MISMATCH narrow {hexN 16 st}"
-  return bad
-
 def main : List String → IO UInt32
   | ["vec", name, p] => do
     match unary64.lookup name with
@@ -288,12 +257,6 @@ def main : List String → IO UInt32
       IO.println s!"{blk} {blockHash32 f blk.toUInt32}"
     return 0
   | "bench" :: n :: sel => bench n.toNat! sel
-  | ["conv", a, b] => do
-    let mut bad := 0
-    for blk in [a.toNat!:b.toNat!] do
-      bad := bad + (← convBlock blk.toUInt32)
-    IO.println s!"{bad} mismatches"
-    return if bad == 0 then 0 else 1
   | _ => do
     IO.println <| "usage: crmath-check (vec F FILE | vec32 F FILE | bits F | hash32 F A B | " ++
       "conv A B | bench N [F...])"

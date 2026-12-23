@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import Batteries.Util.HexFloat
+meta import CRMath.Util.HexFloat
 public import CRMath.Util.DoubleDouble
 
 /-!
@@ -256,7 +256,7 @@ open DoubleDouble
       let l2 := (lnk 0 j1 2 + lnk 1 j2 2) + (lnk 2 j3 2 + lnk 3 j4 2)
       let (t, dt) : Float × Float :=
         if iu.toInt64 < 0x4690000000000000 && iu < 0xbfe0000000000000 then
-          let (t, dt) := Float.twoSum 1.0 x
+          let (t, dt) := CRMath.DoubleDouble.twoSum 1.0 x
           (t, if dt.toBits <<< 1 == 0 then Float.ofBits 0 else dt)
         else if iu.toInt64 ≥ 0x4690000000000000 then (x, Float.ofBits 0)
         else (1 + x, Float.ofBits 0)

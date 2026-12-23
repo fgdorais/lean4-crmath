@@ -4,7 +4,7 @@ François G. Dorais. Released under the MIT license; see the file LICENSE-CORE-M
 -/
 module
 
-meta import Batteries.Util.HexFloat
+meta import CRMath.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Util.DoubleDouble
 public import CRMath.Float.Sinh
