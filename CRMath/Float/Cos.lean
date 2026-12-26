@@ -37,34 +37,37 @@ open Sin
 /-- Accurate path for `2 ^ -27 ≤ x` (`cos_large_accurate`). -/
 @[expose] public def largeAccurate (x : Float) : Float :=
   let (k, r, neg) := reduceLargeAcc x
-  let r := (r <<< 3) % M
-  let u2 := mhUU r r
-  let u4 := mhUU u2 u2
-  let u2h := u2 >>> 64
+  let r := r <<< (3 : UInt64)
+  let u2 := r.mulHigh r
+  let u4 := u2.mulHigh u2
+  let u2h := u2.hi
   let sbit := (k >>> 12) &&& 1 != 0
   let i1 := ((k >>> 6) &&& 0x3f).toNat
   let i2 := (k &&& 0x3f).toNat
   let (s1u, c1u) := sinCosK i1 i2
   let Sr := evalPS r u2 u2h u4
   let Cr := evalPC u2 u2h u4
-  let c1u := mhUU c1u Cr
-  let s1u := mhUU s1u Sr
-  let (c1u, sbit) :=
-    if (i1 ≥ 32) != neg then ((c1u + s1u) % M, sbit)
-    else if c1u ≤ s1u then (s1u - c1u, !sbit)
-    else (c1u - s1u, sbit)
-  let ret := u128ToFloat c1u (sbit != (i1 ≥ 32))
-  let d : UInt64 := (c1u % 2 ^ 64).toUInt64 + 5
-  if d ≤ 3 then exceptions x ret else ret
+  let c1u := c1u.mulHigh Cr
+  let s1u := s1u.mulHigh Sr
+  if (i1 ≥ 32) != neg then round i1 (c1u + s1u) sbit
+  else if !s1u.lt c1u then round i1 (s1u - c1u) !sbit
+  else round i1 (c1u - s1u) sbit
+where
+  /-- The last rounding, with the test for the exceptional cases. -/
+  @[inline] round (i1 : Nat) (c1u : U128) (sbit : Bool) : Float :=
+    let ret := u128ToFloat c1u (sbit != (i1 ≥ 32))
+    let d := c1u.lo + 5
+    if d ≤ 3 then exceptions x ret else ret
 
-/-- `cos (π j / 2 ^ 14)` as a double-double and `sin (π j / 2 ^ 14)` as a double, for
-`j = 2 ^ 7 i1 + i2` (`Ch + Cl` and `Sh` of the fast paths). -/
-@[expose] public def cosSinJ (i1 i2 : Nat) : Float × Float × Float :=
-  let (c1h, c1l) :=
-    DoubleDouble.mulDD U1[4 * i1 + 2]! U1[4 * i1 + 3]! U2[4 * i2 + 2]! U2[4 * i2 + 3]!
-  let (c2h, c2l) := DoubleDouble.mulDD U2[4 * i2]! U2[4 * i2 + 1]! U1[4 * i1]! U1[4 * i1 + 1]!
+/-- `cos (π j / 2 ^ 14)` as a double-double and `sin (π j / 2 ^ 14)` as a double, for `j` taken
+modulo `2 ^ 14` (`Ch + Cl` and `Sh` of the fast paths). -/
+@[expose, inline] public def cosSinJ (j : UInt64) : Float × Float × Float :=
+  let (sh1, sl1, ch1, cl1) := row U1 size_U1 (j >>> 7)
+  let (sh2, sl2, ch2, cl2) := row U2 size_U2 j
+  let (c1h, c1l) := DoubleDouble.mulDD ch1 cl1 ch2 cl2
+  let (c2h, c2l) := DoubleDouble.mulDD sh2 sl2 sh1 sl1
   let (Ch, Cl) := DoubleDouble.fastSum c1h c1l (-c2h) (-c2l)
-  let Sh := U1[4 * i1]! * U2[4 * i2 + 2]! + U1[4 * i1 + 2]! * U2[4 * i2]!
+  let Sh := sh1 * ch2 + ch1 * sh2
   (Ch, Cl, Sh)
 
 /-- Fast path for `2 ^ -27 ≤ x < 2 ^ 31` (`cr_cos_moderate`). -/
@@ -75,13 +78,11 @@ open Sin
   let r := rh + rl
   let r2 := r * r
   let j := j.toUInt64
-  let sbit := (j >>> 14) &&& 1 != 0
-  let i1 := ((j >>> 7) &&& 0x7f).toNat
-  let i2 := (j &&& 0x7f).toNat
-  let (Ch, Cl, Sh) := cosSinJ i1 i2
+  let sbit := (j >>> 14) &&& 1
+  let (Ch, Cl, Sh) := cosSinJ j
   let sh := r * (1.0 - hexf!"0x1.55555553068fp-3" * r2)
   let ch := r2 * (-0.5 + hexf!"0x1.55555553bfd3p-5" * r2)
-  let s := if sbit then -1.0 else 1.0
+  let s := sgn sbit
   let fh := s * Ch
   let fl := s * ((Cl + Ch * ch) - Sh * sh)
   let eps := hexf!"0x1.dep-64"
@@ -93,13 +94,11 @@ open Sin
 @[expose] public def large (x : Float) : Float :=
   let (r, j) := reduceLarge x
   let r2 := r * r
-  let sbit := j >>> 14 != 0
-  let i1 := ((j >>> 7) &&& 0x7f).toNat
-  let i2 := (j &&& 0x7f).toNat
-  let (Ch, Cl, Sh) := cosSinJ i1 i2
+  let sbit := j >>> 14
+  let (Ch, Cl, Sh) := cosSinJ j
   let sh := r * (hexf!"0x1.921fb54442d18p2" - hexf!"0x1.4abbcdb6b26d1p5" * r2)
   let ch := r2 * (hexf!"-0x1.3bd3cc9be45dep4" + hexf!"0x1.03c1eee483083p6" * r2)
-  let s := if sbit then -1.0 else 1.0
+  let s := sgn sbit
   let fh := s * Ch
   let fl := s * ((Cl + Ch * ch) - Sh * sh)
   let eps := hexf!"0x1.01p-63"

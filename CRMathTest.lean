@@ -25,6 +25,7 @@ import CRMathTest.Pow
 import CRMathTest.Special
 import CRMathTest.Symmetry
 import CRMathTest.Bits
+import CRMathTest.U128
 
 /-!
 # CRMath tests

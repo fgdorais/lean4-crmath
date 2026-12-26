@@ -7,6 +7,8 @@ module
 meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Util.DoubleDouble
+public import CRMath.Util.U128
+import all Init.Data.FloatArray.Basic
 
 /-!
 # Correctly rounded `sin` for `Float`
@@ -14,14 +16,10 @@ public import CRMath.Util.DoubleDouble
 Port of CORE-MATH's `cr_sin` (`src/binary64/sin/sin.c`, commit 97a2730) by Paul Zimmermann and
 Alexei Sibidanov. Only round-to-nearest-even is supported, and errno/exception flags are not
 modeled. The tables and the argument reductions are shared with `Float.crCos` (`cos.c` has the
-same tables and code). The C type `u128` is modeled by `Nat` with explicit reduction modulo
-`2 ^ 128`.
+same tables and code). The C type `u128` is `CRMath.U128`.
 -/
 
 namespace CRMath.Sin
-
-/-- `2 ^ 128`. -/
-@[expose, inline] public def M : Nat := 2 ^ 128
 
 /-- `1 / (2π)` to 1280 bits: `_T[0] / 2 ^ 0 + _T[1] / 2 ^ 64 + ⋯` (`_T`). -/
 @[expose] public def T : Array UInt64 := #[
@@ -32,15 +30,15 @@ namespace CRMath.Sin
     0x5d49eeb1faf97c5e, 0xcf41ce7de294a4ba, 0x9afed7ec47e35742, 0x1580cc11bf1edaea]
 
 /-- Odd polynomial for `sin (2π x / 8)` in fixed point (`PS`). -/
-@[expose] public def PS : Array Nat := #[
-    0xc90fdaa22168c234c4c6628b80dbed80, 0x14abbce625be52beabb8e5506ca45b03,
-    0x00a335e33bad570e044c54995bb97635, 0x0000000000000000000265a5999d06c4]
+@[expose] public def PS : Array U128 := #[
+    ⟨0xc90fdaa22168c234, 0xc4c6628b80dbed80⟩, ⟨0x14abbce625be52be, 0xabb8e5506ca45b03⟩,
+    ⟨0x00a335e33bad570e, 0x044c54995bb97635⟩, ⟨0x0000000000000000, 0x000265a5999d06c4⟩]
 
 /-- Even polynomial for `cos (2π x / 8)` in fixed point (`PC`). -/
-@[expose] public def PC : Array Nat := #[
-    0xffffffffffffffffffffffffffffffff, 0x4ef4f326f91779692b71366cbcf0b096,
-    0x040f07c206d6b0ecd4c9076e3db78fed, 0x00155d3c7e3cbef9eec6962368fb7c41,
-    0x000000000000000000003c3e845b5510]
+@[expose] public def PC : Array U128 := #[
+    ⟨0xffffffffffffffff, 0xffffffffffffffff⟩, ⟨0x4ef4f326f9177969, 0x2b71366cbcf0b096⟩,
+    ⟨0x040f07c206d6b0ec, 0xd4c9076e3db78fed⟩, ⟨0x00155d3c7e3cbef9, 0xeec6962368fb7c41⟩,
+    ⟨0x0000000000000000, 0x00003c3e845b5510⟩]
 
 /-- `U1[j] = {sh, sl, ch, cl}`: `sin` and `cos` of `j π / 2 ^ 7` as double-doubles (`U1`). -/
 @[expose] public def U1 : FloatArray := ⟨#[
@@ -391,215 +389,209 @@ namespace CRMath.Sin
     hexf!"0x1.ffd9235046557p-1", hexf!"-0x1.c3c6e16616fb2p-56"]⟩
 
 /-- `sin (π i / 2 ^ 6)` in fixed point, for `0 ≤ i ≤ 32` (`S1u`). -/
-@[expose] public def S1u : Array Nat := #[
-    0x00000000000000000000000000000000, 0x0c8fb2f886ec09f376a17954b2b7c517,
-    0x1917a6bc29b42be1d8e72d912977ee71, 0x259020dd1cc27444c002a2684781f080,
-    0x31f17078d34c156c9732300393f33614, 0x3e33f2f642be355e90887712e9dc9663,
-    0x4a5018bb567c16a2d725d3b9ed35fbaa, 0x563e69d6ac7f73f8408fca9cc277fc1f,
-    0x61f78a9abaa58b4698916152cf7eee1c, 0x6d744027857300ad9b165cba0c171818,
-    0x78ad74e01bd8ec78362474f1a105878f, 0x839c3cc917ff6cb4bfd79717f2880abf,
-    0x8e39d9cd73464364bba4cfecbff54867, 0x987fbfe70b81a70819cec845ac87a5c6,
-    0xa267992848eeb0c03b5167ee359a234e, 0xabeb49a46764fd151becda8089c1a94c,
-    0xb504f333f9de6484597d89b3754abe9f, 0xbdaef913557d76f0ac85320f528d6d5d,
-    0xc5e40358a8ba05a743da25d99267326b, 0xcd9f023f9c3a059e23af31db7179a4aa,
-    0xd4db3148750d1819f630e8b6dac83e69, 0xdb941a28cb71ec872c19b63253da43fc,
-    0xe1c5978c05ed8691f4e8a8372f8c5810, 0xe76bd7a1e63b9786125129529d48a92f,
-    0xec835e79946a31457e610231ac1d6181, 0xf1090827b43725fd67127db35b287316,
-    0xf4fa0ab6316ed2ec163c5c7f03b718c5, 0xf853f7dc9186b952c7adc6b4988891bb,
-    0xfb14be7fbae581562172a361fd2a722f, 0xfd3aabf84528b50beae6bd951c1dabbe,
-    0xfec46d1e89292cf041390efdc726e9ef, 0xffb10f1bcb6bef1d421e8edaaf59453e,
-    0xffffffffffffffffffffffffffffffff]
+@[expose] public def S1u : Array U128 := #[
+    ⟨0x0000000000000000, 0x0000000000000000⟩, ⟨0x0c8fb2f886ec09f3, 0x76a17954b2b7c517⟩,
+    ⟨0x1917a6bc29b42be1, 0xd8e72d912977ee71⟩, ⟨0x259020dd1cc27444, 0xc002a2684781f080⟩,
+    ⟨0x31f17078d34c156c, 0x9732300393f33614⟩, ⟨0x3e33f2f642be355e, 0x90887712e9dc9663⟩,
+    ⟨0x4a5018bb567c16a2, 0xd725d3b9ed35fbaa⟩, ⟨0x563e69d6ac7f73f8, 0x408fca9cc277fc1f⟩,
+    ⟨0x61f78a9abaa58b46, 0x98916152cf7eee1c⟩, ⟨0x6d744027857300ad, 0x9b165cba0c171818⟩,
+    ⟨0x78ad74e01bd8ec78, 0x362474f1a105878f⟩, ⟨0x839c3cc917ff6cb4, 0xbfd79717f2880abf⟩,
+    ⟨0x8e39d9cd73464364, 0xbba4cfecbff54867⟩, ⟨0x987fbfe70b81a708, 0x19cec845ac87a5c6⟩,
+    ⟨0xa267992848eeb0c0, 0x3b5167ee359a234e⟩, ⟨0xabeb49a46764fd15, 0x1becda8089c1a94c⟩,
+    ⟨0xb504f333f9de6484, 0x597d89b3754abe9f⟩, ⟨0xbdaef913557d76f0, 0xac85320f528d6d5d⟩,
+    ⟨0xc5e40358a8ba05a7, 0x43da25d99267326b⟩, ⟨0xcd9f023f9c3a059e, 0x23af31db7179a4aa⟩,
+    ⟨0xd4db3148750d1819, 0xf630e8b6dac83e69⟩, ⟨0xdb941a28cb71ec87, 0x2c19b63253da43fc⟩,
+    ⟨0xe1c5978c05ed8691, 0xf4e8a8372f8c5810⟩, ⟨0xe76bd7a1e63b9786, 0x125129529d48a92f⟩,
+    ⟨0xec835e79946a3145, 0x7e610231ac1d6181⟩, ⟨0xf1090827b43725fd, 0x67127db35b287316⟩,
+    ⟨0xf4fa0ab6316ed2ec, 0x163c5c7f03b718c5⟩, ⟨0xf853f7dc9186b952, 0xc7adc6b4988891bb⟩,
+    ⟨0xfb14be7fbae58156, 0x2172a361fd2a722f⟩, ⟨0xfd3aabf84528b50b, 0xeae6bd951c1dabbe⟩,
+    ⟨0xfec46d1e89292cf0, 0x41390efdc726e9ef⟩, ⟨0xffb10f1bcb6bef1d, 0x421e8edaaf59453e⟩,
+    ⟨0xffffffffffffffff, 0xffffffffffffffff⟩]
 
 /-- `sin (π i / 2 ^ 12)` in fixed point, for `0 ≤ i < 64` (`S2u`). -/
-@[expose] public def S2u : Array Nat := #[
-    0x00000000000000000000000000000000, 0x003243f655d966c0c3b0abf2b35a62f8,
-    0x006487eabb991cb611ad1d7b5620834a, 0x0096cbdb41258434c4a32c4560d01e70,
-    0x00c90fc5f66525d257480f7956b64707, 0x00fb53a8eb3ec385328421cf8014d698,
-    0x012d97822f996bc4f96857b5aa8f6208, 0x015fdb4fd35c8caad230a30592f25049,
-    0x01921f0fe6700711ab967fe6b7a9b037, 0x01c462c078bc41b67db6e69ab68f0d10,
-    0x01f6a65f9a2a3c5885cede1f0314607b, 0x0228e9eb5aa3a2d97c11ebc1b33cafb5,
-    0x025b2d61ca12e05dc2dd9c015a46e767, 0x028d70c0f863326c8e8d6151676ae94d,
-    0x02bfb406f580bc10053205a54588f0ab, 0x02f1f731d15898f5556febf4862da970,
-    0x03243a3f9bd8f08cc3c75f41b6ce7aa8, 0x03567d2e64f10929ad8a2d0c1a9e3a8c,
-    0x0388bffc3c915b2280c1c97a65cf2291, 0x03bb02a732aba3f0a8493bf9c07f7765,
-    0x03ed452d5732f9506b5e1380c7e6bddb, 0x041f878cba1bdc60bfeba221fb9d05be,
-    0x0451c9c36b5c4cc30ed3c01c030008bb, 0x04840bcf7aebdbbae97857207bc589da,
-    0x04b64daef8c3bf4dafc8f71b8eb233ee, 0x04e88f5ff4dee5622617b65f5a2a8f5a,
-    0x051ad0e07f3a06dff9f89fb65be2a455, 0x054d122ea7d3bacf356ef187634a531d,
-    0x057f53487eac89779fab71e43d71e2b7, 0x05b1942c13c6ff800a9f1c1238fd05d5,
-    0x05e3d4d77727c10d8ca56cd8d54b97f0, 0x06161548b8d59ce2a58993a76b3f4ffe,
-    0x0648557de8d99f7e4e29cf6e5fed0679, 0x067a9575173f263af1fc3edb7a0f1757,
-    0x06acd52c5413f26d51b86c83422cbab4, 0x06df14a1af683c834e68e062eb177e2d,
-    0x071153d3394ec7229c28010f1c93a252, 0x074392bf01dcf2475bcb8fd41cb1096f,
-    0x0775d163192ace629ac20c033d7f5cc3, 0x07a80fbd8f532f78b8654aa824578975,
-    0x07da4dcc7473c03fb00590e675e4e556, 0x080c8b8dd8ad153d46f0804dae5f13ba,
-    0x083ec8ffcc22bfe51db725856ff8c284, 0x087106205efb61b6a3f67ad05a5be69e,
-    0x08a342eda160bf5aede5b1068d174bea, 0x08d57f65a37fd3c26aed92d34c17df54,
-    0x0907bb867588e3427c8c5732d89e910b, 0x0939f74e27af8eb2ecc93966728e412d,
-    0x096c32baca2ae68b437b2dd49d5fca3c, 0x099e6dca6d357dfff9a60c93317892c4,
-    0x09d0a87b210d7e1f8a318ba775fd7b04, 0x0a02e2caf5f4b8ef5f3d645e787b94f2,
-    0x0a351cb7fc30bc889b56007d16d4ad5a, 0x0a675640440ae634bdcd0d6bb4b9cd3e,
-    0x0a998f61ddd0758a217954ed6093c44c, 0x0acbc81ad9d29f8855213c653bfb79b7,
-    0x0afe00694866a1b44cd34d2751c2e1da, 0x0b30384b39e5d5346b7029d39efd7682,
-    0x0b626fbebeadc1ec63a95642f565102f, 0x0b94a6c1e7203198efb8391d83d6da18,
-    0x0bc6dd52c3a342eb5f10bfca3d646401, 0x0bf9136f64a17ca4f9530f050886d756,
-    0x0c2b4915da89e0b235bfac0f965612e2, 0x0c5d7e4435cfff45c6718c1dfd2aa612]
+@[expose] public def S2u : Array U128 := #[
+    ⟨0x0000000000000000, 0x0000000000000000⟩, ⟨0x003243f655d966c0, 0xc3b0abf2b35a62f8⟩,
+    ⟨0x006487eabb991cb6, 0x11ad1d7b5620834a⟩, ⟨0x0096cbdb41258434, 0xc4a32c4560d01e70⟩,
+    ⟨0x00c90fc5f66525d2, 0x57480f7956b64707⟩, ⟨0x00fb53a8eb3ec385, 0x328421cf8014d698⟩,
+    ⟨0x012d97822f996bc4, 0xf96857b5aa8f6208⟩, ⟨0x015fdb4fd35c8caa, 0xd230a30592f25049⟩,
+    ⟨0x01921f0fe6700711, 0xab967fe6b7a9b037⟩, ⟨0x01c462c078bc41b6, 0x7db6e69ab68f0d10⟩,
+    ⟨0x01f6a65f9a2a3c58, 0x85cede1f0314607b⟩, ⟨0x0228e9eb5aa3a2d9, 0x7c11ebc1b33cafb5⟩,
+    ⟨0x025b2d61ca12e05d, 0xc2dd9c015a46e767⟩, ⟨0x028d70c0f863326c, 0x8e8d6151676ae94d⟩,
+    ⟨0x02bfb406f580bc10, 0x053205a54588f0ab⟩, ⟨0x02f1f731d15898f5, 0x556febf4862da970⟩,
+    ⟨0x03243a3f9bd8f08c, 0xc3c75f41b6ce7aa8⟩, ⟨0x03567d2e64f10929, 0xad8a2d0c1a9e3a8c⟩,
+    ⟨0x0388bffc3c915b22, 0x80c1c97a65cf2291⟩, ⟨0x03bb02a732aba3f0, 0xa8493bf9c07f7765⟩,
+    ⟨0x03ed452d5732f950, 0x6b5e1380c7e6bddb⟩, ⟨0x041f878cba1bdc60, 0xbfeba221fb9d05be⟩,
+    ⟨0x0451c9c36b5c4cc3, 0x0ed3c01c030008bb⟩, ⟨0x04840bcf7aebdbba, 0xe97857207bc589da⟩,
+    ⟨0x04b64daef8c3bf4d, 0xafc8f71b8eb233ee⟩, ⟨0x04e88f5ff4dee562, 0x2617b65f5a2a8f5a⟩,
+    ⟨0x051ad0e07f3a06df, 0xf9f89fb65be2a455⟩, ⟨0x054d122ea7d3bacf, 0x356ef187634a531d⟩,
+    ⟨0x057f53487eac8977, 0x9fab71e43d71e2b7⟩, ⟨0x05b1942c13c6ff80, 0x0a9f1c1238fd05d5⟩,
+    ⟨0x05e3d4d77727c10d, 0x8ca56cd8d54b97f0⟩, ⟨0x06161548b8d59ce2, 0xa58993a76b3f4ffe⟩,
+    ⟨0x0648557de8d99f7e, 0x4e29cf6e5fed0679⟩, ⟨0x067a9575173f263a, 0xf1fc3edb7a0f1757⟩,
+    ⟨0x06acd52c5413f26d, 0x51b86c83422cbab4⟩, ⟨0x06df14a1af683c83, 0x4e68e062eb177e2d⟩,
+    ⟨0x071153d3394ec722, 0x9c28010f1c93a252⟩, ⟨0x074392bf01dcf247, 0x5bcb8fd41cb1096f⟩,
+    ⟨0x0775d163192ace62, 0x9ac20c033d7f5cc3⟩, ⟨0x07a80fbd8f532f78, 0xb8654aa824578975⟩,
+    ⟨0x07da4dcc7473c03f, 0xb00590e675e4e556⟩, ⟨0x080c8b8dd8ad153d, 0x46f0804dae5f13ba⟩,
+    ⟨0x083ec8ffcc22bfe5, 0x1db725856ff8c284⟩, ⟨0x087106205efb61b6, 0xa3f67ad05a5be69e⟩,
+    ⟨0x08a342eda160bf5a, 0xede5b1068d174bea⟩, ⟨0x08d57f65a37fd3c2, 0x6aed92d34c17df54⟩,
+    ⟨0x0907bb867588e342, 0x7c8c5732d89e910b⟩, ⟨0x0939f74e27af8eb2, 0xecc93966728e412d⟩,
+    ⟨0x096c32baca2ae68b, 0x437b2dd49d5fca3c⟩, ⟨0x099e6dca6d357dff, 0xf9a60c93317892c4⟩,
+    ⟨0x09d0a87b210d7e1f, 0x8a318ba775fd7b04⟩, ⟨0x0a02e2caf5f4b8ef, 0x5f3d645e787b94f2⟩,
+    ⟨0x0a351cb7fc30bc88, 0x9b56007d16d4ad5a⟩, ⟨0x0a675640440ae634, 0xbdcd0d6bb4b9cd3e⟩,
+    ⟨0x0a998f61ddd0758a, 0x217954ed6093c44c⟩, ⟨0x0acbc81ad9d29f88, 0x55213c653bfb79b7⟩,
+    ⟨0x0afe00694866a1b4, 0x4cd34d2751c2e1da⟩, ⟨0x0b30384b39e5d534, 0x6b7029d39efd7682⟩,
+    ⟨0x0b626fbebeadc1ec, 0x63a95642f565102f⟩, ⟨0x0b94a6c1e7203198, 0xefb8391d83d6da18⟩,
+    ⟨0x0bc6dd52c3a342eb, 0x5f10bfca3d646401⟩, ⟨0x0bf9136f64a17ca4, 0xf9530f050886d756⟩,
+    ⟨0x0c2b4915da89e0b2, 0x35bfac0f965612e2⟩, ⟨0x0c5d7e4435cfff45, 0xc6718c1dfd2aa612⟩]
 
 /-- `cos (π i / 2 ^ 12)` in fixed point, for `0 ≤ i < 64` (`C2u`). -/
-@[expose] public def C2u : Array Nat := #[
-    0xffffffffffffffffffffffffffffffff, 0xfffffb10b0d19f76491a703231e0a12e,
-    0xffffec42c3773235ec9e2e75cb525f2c, 0xffffd3963882d5536276b75b91de105e,
-    0xffffb10b10e80e953031437d7eccb9df, 0xffff84a14dfbcc6a858425d8b397dee6,
-    0xffff4e58f17465de177338053fd93920, 0xffff0e31fd699a853a11d60588d8b96e,
-    0xfffec42c7454926b38e310779edfec68, 0xfffe7048590fddf8edd8e1034213f22b,
-    0xfffe1285aed775d896f351efc65556cf, 0xfffdaae47948bad5ea80aedd6a19710f,
-    0xfffd3964bc6275ba69fff9ae0dedb047, 0xfffcbe067c84d725f3a703b987eca44a,
-    0xfffc38c9be717763928db07a0e70ba36, 0xfffba9ae874b563a8d800bed6653dcba,
-    0xfffb10b4dc96dabbb47903f7a19f8ee2, 0xfffa6ddcc439d30aecc7b9244a48eb19,
-    0xfff9c126447b7424fbe18032d0016082, 0xfff90a91640459a190e2d2eaf6da4d1e,
-    0xfff84a1e29de85718cc193c5d508e13f, 0xfff77fcc9d755f9989332d07a713477e,
-    0xfff6ab9cc695b5e89e4938f661aa140c, 0xfff5cd8ead6dbbab66c785e86dfbb75f,
-    0xfff4e5a25a8d095b43366df666fd54ff, 0xfff3f3d7d6e49c49dbb49f29fa872a83,
-    0xfff2f82f2bc6d648e08b96133ecce0bd, 0xfff1f2a862e77d4e098a31bcda3def20,
-    0xfff0e343865bbb135428ed0647c9e5d1, 0xffefca00a09a1cb3807b6e7a4a723dae,
-    0xffeea6dfbc7a9242ccf344c647917821, 0xffed79e0e5366e63f0f7cb05bde024f1,
-    0xffec4304266865d95657552366961732, 0xffeb02498c0c8f129195e99fbca2f10a,
-    0xffe9b7b1228061b6191df31aaa6f7f45, 0xffe8633af682b6273b57790bf77b6b2d,
-    0xffe704e71533c50853aa9423bb0adc21, 0xffe59cb58c1526b93e71f7d99688082a,
-    0xffe42aa66909d2d20be28fbec7cfb8a6, 0xffe2aeb9ba561f99f1ed54343fe7be24,
-    0xffe128ef8e9fc17a7d209f32d42d864e, 0xffdf9947f4edca6f008e6ee05573d420,
-    0xffddffc2fca8a97044bd28b8d85b530a, 0xffdc5c60b59a29dc75a8951fc304b914,
-    0xffdaaf212fed72db4fd8f038449ec436, 0xffd8f8047c2f06be8c9611f0b1d8f023,
-    0xffd7370aab4cc25e8d3cd437dc7fa9d2, 0xffd56c33ce95dc7345bd035edb0a65f5,
-    0xffd3977ff7bae4e9664649b4d541b9c5, 0xffd1b8ef38cdc433c42aac754bedcfde,
-    0xffcfd081a441ba9901fd552bf146b4a6, 0xffcdde374ceb5f7d76f487bb853a6989,
-    0xffcbe2104600a0a95595ca3f421ae09c, 0xffc9dc0ca318c18b11b369083a7a62e5,
-    0xffc7cc2c782c5a7605c2a6019679e41f, 0xffc5b26fd99557dd579207cfe424dcb7,
-    0xffc38ed6dc0ef98b1c676208aa3be545, 0xffc1616194b5d1d3bc8d54e81d94f831,
-    0xffbf2a101907c4c5965827f33d906c7c, 0xffbce8e27ee40754e0aa07fcb29eef39,
-    0xffba9dd8dc8b1e83ccfed60a91097c48, 0xffb848f3489ede86e907d9a298ab1feb,
-    0xffb5ea31da2269e5bfdfce09aea7ac02, 0xffb38194a87a3097badfe70a1ef51116]
+@[expose] public def C2u : Array U128 := #[
+    ⟨0xffffffffffffffff, 0xffffffffffffffff⟩, ⟨0xfffffb10b0d19f76, 0x491a703231e0a12e⟩,
+    ⟨0xffffec42c3773235, 0xec9e2e75cb525f2c⟩, ⟨0xffffd3963882d553, 0x6276b75b91de105e⟩,
+    ⟨0xffffb10b10e80e95, 0x3031437d7eccb9df⟩, ⟨0xffff84a14dfbcc6a, 0x858425d8b397dee6⟩,
+    ⟨0xffff4e58f17465de, 0x177338053fd93920⟩, ⟨0xffff0e31fd699a85, 0x3a11d60588d8b96e⟩,
+    ⟨0xfffec42c7454926b, 0x38e310779edfec68⟩, ⟨0xfffe7048590fddf8, 0xedd8e1034213f22b⟩,
+    ⟨0xfffe1285aed775d8, 0x96f351efc65556cf⟩, ⟨0xfffdaae47948bad5, 0xea80aedd6a19710f⟩,
+    ⟨0xfffd3964bc6275ba, 0x69fff9ae0dedb047⟩, ⟨0xfffcbe067c84d725, 0xf3a703b987eca44a⟩,
+    ⟨0xfffc38c9be717763, 0x928db07a0e70ba36⟩, ⟨0xfffba9ae874b563a, 0x8d800bed6653dcba⟩,
+    ⟨0xfffb10b4dc96dabb, 0xb47903f7a19f8ee2⟩, ⟨0xfffa6ddcc439d30a, 0xecc7b9244a48eb19⟩,
+    ⟨0xfff9c126447b7424, 0xfbe18032d0016082⟩, ⟨0xfff90a91640459a1, 0x90e2d2eaf6da4d1e⟩,
+    ⟨0xfff84a1e29de8571, 0x8cc193c5d508e13f⟩, ⟨0xfff77fcc9d755f99, 0x89332d07a713477e⟩,
+    ⟨0xfff6ab9cc695b5e8, 0x9e4938f661aa140c⟩, ⟨0xfff5cd8ead6dbbab, 0x66c785e86dfbb75f⟩,
+    ⟨0xfff4e5a25a8d095b, 0x43366df666fd54ff⟩, ⟨0xfff3f3d7d6e49c49, 0xdbb49f29fa872a83⟩,
+    ⟨0xfff2f82f2bc6d648, 0xe08b96133ecce0bd⟩, ⟨0xfff1f2a862e77d4e, 0x098a31bcda3def20⟩,
+    ⟨0xfff0e343865bbb13, 0x5428ed0647c9e5d1⟩, ⟨0xffefca00a09a1cb3, 0x807b6e7a4a723dae⟩,
+    ⟨0xffeea6dfbc7a9242, 0xccf344c647917821⟩, ⟨0xffed79e0e5366e63, 0xf0f7cb05bde024f1⟩,
+    ⟨0xffec4304266865d9, 0x5657552366961732⟩, ⟨0xffeb02498c0c8f12, 0x9195e99fbca2f10a⟩,
+    ⟨0xffe9b7b1228061b6, 0x191df31aaa6f7f45⟩, ⟨0xffe8633af682b627, 0x3b57790bf77b6b2d⟩,
+    ⟨0xffe704e71533c508, 0x53aa9423bb0adc21⟩, ⟨0xffe59cb58c1526b9, 0x3e71f7d99688082a⟩,
+    ⟨0xffe42aa66909d2d2, 0x0be28fbec7cfb8a6⟩, ⟨0xffe2aeb9ba561f99, 0xf1ed54343fe7be24⟩,
+    ⟨0xffe128ef8e9fc17a, 0x7d209f32d42d864e⟩, ⟨0xffdf9947f4edca6f, 0x008e6ee05573d420⟩,
+    ⟨0xffddffc2fca8a970, 0x44bd28b8d85b530a⟩, ⟨0xffdc5c60b59a29dc, 0x75a8951fc304b914⟩,
+    ⟨0xffdaaf212fed72db, 0x4fd8f038449ec436⟩, ⟨0xffd8f8047c2f06be, 0x8c9611f0b1d8f023⟩,
+    ⟨0xffd7370aab4cc25e, 0x8d3cd437dc7fa9d2⟩, ⟨0xffd56c33ce95dc73, 0x45bd035edb0a65f5⟩,
+    ⟨0xffd3977ff7bae4e9, 0x664649b4d541b9c5⟩, ⟨0xffd1b8ef38cdc433, 0xc42aac754bedcfde⟩,
+    ⟨0xffcfd081a441ba99, 0x01fd552bf146b4a6⟩, ⟨0xffcdde374ceb5f7d, 0x76f487bb853a6989⟩,
+    ⟨0xffcbe2104600a0a9, 0x5595ca3f421ae09c⟩, ⟨0xffc9dc0ca318c18b, 0x11b369083a7a62e5⟩,
+    ⟨0xffc7cc2c782c5a76, 0x05c2a6019679e41f⟩, ⟨0xffc5b26fd99557dd, 0x579207cfe424dcb7⟩,
+    ⟨0xffc38ed6dc0ef98b, 0x1c676208aa3be545⟩, ⟨0xffc1616194b5d1d3, 0xbc8d54e81d94f831⟩,
+    ⟨0xffbf2a101907c4c5, 0x965827f33d906c7c⟩, ⟨0xffbce8e27ee40754, 0xe0aa07fcb29eef39⟩,
+    ⟨0xffba9dd8dc8b1e83, 0xccfed60a91097c48⟩, ⟨0xffb848f3489ede86, 0xe907d9a298ab1feb⟩,
+    ⟨0xffb5ea31da2269e5, 0xbfdfce09aea7ac02⟩, ⟨0xffb38194a87a3097, 0xbadfe70a1ef51116⟩]
 
 /-- `-π / 2 ^ 13` as a double-double: `pih + pil`. -/
 @[expose] public def pih : Float := hexf!"-0x1.921fb54442d18p-13"
 @[inherit_doc pih, expose] public def pil : Float := hexf!"-0x1.1a62633145c07p-67"
 
-/-- High part of a fixed-point product: `⌊a * b / 2 ^ 128⌋`, up to the dropped `al * bl`
-(`mhUU`). -/
-@[expose, inline] public def mhUU (a b : Nat) : Nat :=
-  let ah := a >>> 64
-  let al := a % 2 ^ 64
-  let bh := b >>> 64
-  let bl := b % 2 ^ 64
-  (ah * bh + ((ah * bl) >>> 64 + (al * bh) >>> 64)) % M
+/-- Row `i % 2 ^ 7` of `U1` or `U2`. -/
+@[expose, inline] public def row (t : FloatArray) (h : t.size = 512) (i : UInt64) :
+    Float × Float × Float × Float :=
+  let j := (4 * (i &&& 0x7f)).toNat
+  have hj : j + 3 < t.size := by
+    have : i.toNat &&& 127 ≤ 127 := Nat.and_le_right
+    simp only [j, h, UInt64.toNat_mul, UInt64.toNat_and, UInt64.reduceToNat]
+    omega
+  (t[j], t[j + 1], t[j + 2], t[j + 3])
+
+public theorem size_U1 : U1.size = 512 := by decide +kernel
+public theorem size_U2 : U2.size = 512 := by decide +kernel
 
 /-- `sin (2π r)` in fixed point from `u = 8 r`, `u2 ≈ u²`, `u2h = ⌊u2 / 2 ^ 64⌋` and `u4 ≈ u⁴`
 (`evalPS`). -/
-@[expose] public def evalPS (u u2 u2h u4 : Nat) : Nat :=
-  let sh := (PS[2]! + M - (PS[3]! * u2h) % M) % M
-  let sh := mhUU sh u4
-  let s := mhUU PS[1]! u2
-  let s := (PS[0]! + M - s) % M
-  let s := (s + sh) % M
-  mhUU s u
+@[expose, inline] public def evalPS (u u2 : U128) (u2h : UInt64) (u4 : U128) : U128 :=
+  let sh := PS[2]! - U128.mul64 PS[3]!.lo u2h
+  let sh := sh.mulHigh u4
+  let s := PS[1]!.mulHigh u2
+  let s := PS[0]! - s
+  let s := s + sh
+  s.mulHigh u
 
 /-- `cos (2π r)` in fixed point (`evalPC`). -/
-@[expose] public def evalPC (u2 u2h u4 : Nat) : Nat :=
-  let sh := (PC[3]! + M - (u2h * PC[4]!) % M) % M
-  let sh := (PC[2]! + M - mhUU sh u2) % M
-  let s := mhUU PC[1]! u2
-  let s := (PC[0]! + M - s) % M
-  (s + mhUU sh u4) % M
+@[expose, inline] public def evalPC (u2 : U128) (u2h : UInt64) (u4 : U128) : U128 :=
+  let sh := PC[3]! - U128.mul64 u2h PC[4]!.lo
+  let sh := PC[2]! - sh.mulHigh u2
+  let s := PC[1]!.mulHigh u2
+  let s := PC[0]! - s
+  s + sh.mulHigh u4
 
 /-- Payne–Hanek reduction for `2 ^ 31 ≤ x`: `(r, k)` with `x / (2π) mod 1 ≈ k / 2 ^ 15 + r`
 (`reduce_large`). -/
-@[expose] public def reduceLarge (x : Float) : Float × UInt64 :=
+@[expose, inline] public def reduceLarge (x : Float) : Float × UInt64 :=
   let u := x.toBits
-  let e := ((u >>> 52) &&& 0x7ff).toNat
-  let m := ((1 : UInt64) <<< 52 ||| (u &&& 0xfffffffffffff)).toNat
-  let i := (e - 1011) >>> 6
-  let f := ((e - 1011) &&& 0x3f).toUInt64
-  let (V0, V1) :=
-    if f == 0 then (T[i]!, T[i + 1]!)
-    else
-      ((T[i]! <<< f) ||| (T[i + 1]! >>> (64 - f)),
-        (T[i + 1]! <<< f) ||| (T[i + 2]! >>> (64 - f)))
-  let u := (m * (V1.toNat ||| (V0.toNat <<< 64))) % M
+  let e := (u >>> 52) &&& 0x7ff
+  let m := (1 : UInt64) <<< 52 ||| (u &&& 0xfffffffffffff)
+  let i := ((e - 1011) >>> 6).toNat
+  let f := (e - 1011) &&& 0x3f
+  let V0 := if f == 0 then T[i]! else (T[i]! <<< f) ||| (T[i + 1]! >>> (64 - f))
+  let V1 := if f == 0 then T[i + 1]! else (T[i + 1]! <<< f) ||| (T[i + 2]! >>> (64 - f))
+  let u := U128.mulLow ⟨V0, V1⟩ m
   -- round to nearest
-  let u := (u + (2 ^ 112 + (129 <<< 52))) % M
-  let t := ((u <<< 15) % M) >>> 75
-  (t.toUInt64.toFloat * hexf!"0x1p-68" - hexf!"0x1p-16", (u >>> 113).toUInt64)
+  let u := u + ⟨(1 : UInt64) <<< 48, (129 : UInt64) <<< 52⟩
+  let t := (u.hi <<< 15 ||| u.lo >>> 49) >>> 11
+  (t.toFloat * hexf!"0x1p-68" - hexf!"0x1p-16", u.hi >>> 49)
 
 /-- Reduction for the accurate path, for `2 ^ -27 ≤ x`: `(k, r, neg)` with
 `x / (2π) mod 1 ≈ k / 2 ^ 13 + (-1) ^ neg * r / 2 ^ 128` (`reduce_large_acc`). -/
-@[expose] public def reduceLargeAcc (x : Float) : UInt64 × Nat × Bool :=
+@[expose, inline] public def reduceLargeAcc (x : Float) : UInt64 × U128 × Bool :=
   let u := x.toBits
-  let e : Int := ((u >>> 52) &&& 0x7ff).toNat
-  let m := ((1 : UInt64) <<< 52 ||| (u &&& 0xfffffffffffff)).toNat
-  let i : Int := -1 + (e - 947) / 64
-  let f := ((e - 1011) % 64).toNat.toUInt64
-  let ti (j : Int) : UInt64 := if j < 0 then 0 else T[j.toNat]!
-  let V0 := ti i
-  let V1 := ti (i + 1)
-  let V2 := ti (i + 2)
-  let (V0, V1, V2) :=
-    if f != 0 then
-      ((V0 <<< f) ||| (V1 >>> (64 - f)), (V1 <<< f) ||| (V2 >>> (64 - f)),
-        (V2 <<< f) ||| (ti (i + 3) >>> (64 - f)))
-    else (V0, V1, V2)
-  let u := (m * (V1.toNat ||| (V0.toNat <<< 64))) % M
-  let v := m * V2.toNat
-  let u := (u + (v >>> 64)) % M
-  let k := (u >>> (128 - 13)).toUInt64
-  let mask := 2 ^ 115 - 1
-  let u := u &&& mask
-  if u >>> 114 != 0 then (((k + 1) &&& 0x1fff), (mask + 1 - u) % M, true)
+  let e := (u >>> 52) &&& 0x7ff
+  let m := (1 : UInt64) <<< 52 ||| (u &&& 0xfffffffffffff)
+  -- `i` is one more than in the C code, where it can be `-1`
+  let i := ((e - 947) >>> 6).toNat
+  let f := (e - 947) &&& 0x3f
+  let V0 := if i == 0 then 0 else T[i - 1]!
+  let V1 := T[i]!
+  let V2 := T[i + 1]!
+  let V3 := T[i + 2]!
+  let W0 := if f == 0 then V0 else (V0 <<< f) ||| (V1 >>> (64 - f))
+  let W1 := if f == 0 then V1 else (V1 <<< f) ||| (V2 >>> (64 - f))
+  let W2 := if f == 0 then V2 else (V2 <<< f) ||| (V3 >>> (64 - f))
+  let u := (U128.mulLow ⟨W0, W1⟩ m).add64 (mulHi m W2)
+  let k := u.hi >>> (64 - 13)
+  let u : U128 := ⟨u.hi &&& 0x7ffffffffffff, u.lo⟩
+  if u.hi >>> 50 != 0 then ((k + 1) &&& 0x1fff, ⟨(1 : UInt64) <<< 51, 0⟩ - u, true)
   else (k, u, false)
 
 /-- Rounds `(-1) ^ s * r / 2 ^ 128` to `Float`, for `r` neither zero nor tiny (`u128_tod`). -/
-@[expose] public def u128ToFloat (r : Nat) (s : Bool) : Float :=
-  let sh := 63 - (r >>> 64).log2
-  let h := (r >>> (75 - sh)).toUInt64
-  let rbit := (r >>> (74 - sh)) % 2
-  let v := Float.ofBits ((if s then hexf!"-0x1p-53" else hexf!"0x1p-53").toBits -
-    (sh.toUInt64 <<< 52))
+@[expose, inline] public def u128ToFloat (r : U128) (s : Bool) : Float :=
+  let sh := 63 - log2u64 r.hi
+  let h := (r >>> (75 - sh)).lo
+  let rbit := (r >>> (74 - sh)).lo &&& 1
+  let v := Float.ofBits ((if s then hexf!"-0x1p-53" else hexf!"0x1p-53").toBits - (sh <<< 52))
   let a := h.toFloat * v
   let b := (if rbit == 0 then hexf!"0x1.8p-2" else hexf!"0x1.8p-1") * v
   a + b
 
 /-- The fixed-point values `|sin z|` and `cos z` for `z = π k' / 2 ^ 12`, with `k = 2 ^ 12 s +
 2 ^ 6 i1 + i2` (the common part of `sin_large_accurate` and `cos_large_accurate`). -/
-@[expose] public def sinCosK (i1 i2 : Nat) : Nat × Nat :=
+@[expose, inline] public def sinCosK (i1 i2 : Nat) : U128 × U128 :=
   let s1 := if i1 ≤ 32 then S1u[i1]! else S1u[64 - i1]!
   let c1 := if i1 ≤ 32 then S1u[32 - i1]! else S1u[i1 - 32]!
-  let s1u := mhUU s1 C2u[i2]!
-  let t := mhUU c1 S2u[i2]!
-  let s1u := if i1 < 32 then (s1u + t) % M else (s1u + M - t) % M
-  let c1u := mhUU c1 C2u[i2]!
-  let t := mhUU s1 S2u[i2]!
-  let c1u := if i1 < 32 then (c1u + M - t) % M else (c1u + t) % M
+  let s1u := s1.mulHigh C2u[i2]!
+  let t := c1.mulHigh S2u[i2]!
+  let s1u := if i1 < 32 then s1u + t else s1u - t
+  let c1u := c1.mulHigh C2u[i2]!
+  let t := s1.mulHigh S2u[i2]!
+  let c1u := if i1 < 32 then c1u - t else c1u + t
   (s1u, c1u)
 
 /-- Accurate path for `2 ^ -16 ≤ |x|` (`sin_large_accurate`). -/
 @[expose] public def largeAccurate (x : Float) : Float :=
   let (k, r, neg) := reduceLargeAcc x
-  let r := (r <<< 3) % M
-  let u2 := mhUU r r
-  let u4 := mhUU u2 u2
-  let u2h := u2 >>> 64
+  let r := r <<< (3 : UInt64)
+  let u2 := r.mulHigh r
+  let u4 := u2.mulHigh u2
+  let u2h := u2.hi
   let sbit := (x ≤ 0.0) != (k >>> 12 != 0)
   let i1 := ((k >>> 6) &&& 0x3f).toNat
   let i2 := (k &&& 0x3f).toNat
   let (s1u, c1u) := sinCosK i1 i2
   let Sr := evalPS r u2 u2h u4
   let Cr := evalPC u2 u2h u4
-  let s1u := mhUU s1u Cr
-  let c1u := mhUU c1u Sr
-  let (s1u, sbit) :=
-    if (i1 < 32) != neg then ((s1u + c1u) % M, sbit)
-    else if s1u < c1u then (c1u - s1u, !sbit)
-    else (s1u - c1u, sbit)
-  u128ToFloat s1u sbit
+  let s1u := s1u.mulHigh Cr
+  let c1u := c1u.mulHigh Sr
+  if (i1 < 32) != neg then u128ToFloat (s1u + c1u) sbit
+  else if s1u.lt c1u then u128ToFloat (c1u - s1u) !sbit
+  else u128ToFloat (s1u - c1u) sbit
 
 /-- Accurate path for `|x| < 2 ^ -16` (`sin_small_accurate`). -/
 @[expose] public def smallAccurate (x : Float) : Float :=
@@ -617,17 +609,23 @@ namespace CRMath.Sin
   let l := l + t
   h + l
 
-/-- `sin (π j / 2 ^ 14)` as a double-double and `cos (π j / 2 ^ 14)` as a double, for
-`j = 2 ^ 7 i1 + i2` (`Sh + Sl` and `Ch` of the fast paths). -/
-@[expose] public def sinCosJ (i1 i2 : Nat) : Float × Float × Float :=
-  let (s1h, s1l) := DoubleDouble.mulDD U1[4 * i1]! U1[4 * i1 + 1]! U2[4 * i2 + 2]! U2[4 * i2 + 3]!
-  let (s2h, s2l) := DoubleDouble.mulDD U2[4 * i2]! U2[4 * i2 + 1]! U1[4 * i1 + 2]! U1[4 * i1 + 3]!
+/-- `sin (π j / 2 ^ 14)` as a double-double and `cos (π j / 2 ^ 14)` as a double, for `j` taken
+modulo `2 ^ 14` (`Sh + Sl` and `Ch` of the fast paths). -/
+@[expose, inline] public def sinCosJ (j : UInt64) : Float × Float × Float :=
+  let (sh1, sl1, ch1, cl1) := row U1 size_U1 (j >>> 7)
+  let (sh2, sl2, ch2, cl2) := row U2 size_U2 j
+  let (s1h, s1l) := DoubleDouble.mulDD sh1 sl1 ch2 cl2
+  let (s2h, s2l) := DoubleDouble.mulDD sh2 sl2 ch1 cl1
   let (Sh, Sl) := DoubleDouble.fastSum s1h s1l s2h s2l
-  let Ch := U1[4 * i1 + 2]! * U2[4 * i2 + 2]! - U1[4 * i1]! * U2[4 * i2]!
+  let Ch := ch1 * ch2 - sh1 * sh2
   (Sh, Sl, Ch)
 
+/-- `(-1) ^ sbit`, for `sbit` equal to `0` or `1`, without a branch (`Sgn`). -/
+@[expose, inline] public def sgn (sbit : UInt64) : Float :=
+  Float.ofBits ((0x3ff0000000000000 : UInt64) ||| (sbit <<< 63))
+
 /-- Fast path for `2 ^ -26 ≤ |x| < 2 ^ 31` (`cr_sin_moderate`). -/
-@[expose] public def moderate (x : Float) (sbit : Bool) : Float :=
+@[expose] public def moderate (x : Float) (sbit : UInt64) : Float :=
   let ax := x.abs
   let (k, j) := DoubleDouble.roundEvenInt (hexf!"0x1.45f306dc9c883p+12" * ax)
   let rh := Float.fma k pih ax
@@ -635,13 +633,11 @@ namespace CRMath.Sin
   let r := rh + rl
   let r2 := r * r
   let j := j.toUInt64
-  let sbit := sbit != ((j >>> 14) &&& 1 != 0)
-  let i1 := ((j >>> 7) &&& 0x7f).toNat
-  let i2 := (j &&& 0x7f).toNat
-  let (Sh, Sl, Ch) := sinCosJ i1 i2
+  let sbit := sbit ^^^ ((j >>> 14) &&& 1)
+  let (Sh, Sl, Ch) := sinCosJ j
   let sh := r * (1.0 - hexf!"0x1.55555553068fp-3" * r2)
   let ch := r2 * (-0.5 + hexf!"0x1.55555553bfd3p-5" * r2)
-  let s := if sbit then -1.0 else 1.0
+  let s := sgn sbit
   let fh := s * Sh
   let fl := s * ((Sl + Sh * ch) + Ch * sh)
   let eps := hexf!"0x1.dep-64"
@@ -656,13 +652,11 @@ namespace CRMath.Sin
   let ax := x.abs
   let (r, j) := reduceLarge ax
   let r2 := r * r
-  let sbit := (x ≤ 0.0) != (j >>> 14 != 0)
-  let i1 := ((j >>> 7) &&& 0x7f).toNat
-  let i2 := (j &&& 0x7f).toNat
-  let (Sh, Sl, Ch) := sinCosJ i1 i2
+  let sbit := (x.toBits >>> 63) ^^^ (j >>> 14)
+  let (Sh, Sl, Ch) := sinCosJ j
   let sh := r * (hexf!"0x1.921fb54442d18p2" - hexf!"0x1.4abbcdb6b26d1p5" * r2)
   let ch := r2 * (hexf!"-0x1.3bd3cc9be45dep4" + hexf!"0x1.03c1eee483083p6" * r2)
-  let s := if sbit then -1.0 else 1.0
+  let s := sgn sbit
   let fh := s * Sh
   let fl := s * ((Sl + Sh * ch) + Ch * sh)
   let eps := hexf!"0x1.01p-63"
@@ -680,6 +674,6 @@ CORE-MATH's `cr_sin`. -/
   let e := (u >>> 52) &&& 0x7ff
   if e < 0x3ff - 26 then -- |x| < 2^-26
     if u <<< 1 == 0 then x else Float.fma x hexf!"-0x1p-54" x
-  else if e < 0x3ff + 31 then moderate x (u >>> 63 != 0) -- |x| < 2^31
+  else if e < 0x3ff + 31 then moderate x (u >>> 63) -- |x| < 2^31
   else if e == 0x7ff then 0.0 / 0.0 -- NaN or ±∞
   else large x
