@@ -38,44 +38,37 @@ namespace CRMath.Tan
 /-- `2 ^ -11` (`MAGIC`). -/
 @[expose] public def magic : DInt := ⟨0x8000000000000000, 0, -10, 0⟩
 
-/-- The significand of `a`. -/
-@[expose, inline] public def mant (a : DInt) : U128 := ⟨a.hi, a.lo⟩
-
-/-- The `DInt` with significand `r`. -/
-@[expose, inline] public def ofMant (r : U128) (ex : Int64) (sgn : UInt64) : DInt :=
-  ⟨r.hi, r.lo, ex, sgn⟩
-
 /-- Compares absolute values; a `DInt` with `hi = 0` counts as zero (`cmp_dint_abs`). -/
 @[expose] public def cmpAbs (a b : DInt) : Ordering :=
   if a.hi == 0 then (if b.hi == 0 then .eq else .lt)
   else if b.hi == 0 then .gt
   else if a.ex < b.ex then .lt
   else if a.ex > b.ex then .gt
-  else if (mant a).lt (mant b) then .lt
-  else if (mant b).lt (mant a) then .gt
+  else if a.mant.lt b.mant then .lt
+  else if b.mant.lt a.mant then .gt
   else .eq
 
 /-- `a + b` when `|a| > |b|` (the main part of `add_dint`). -/
 @[expose] public def addAux (a b : DInt) : DInt :=
-  let A := mant a
+  let A := a.mant
   let k := (a.ex - b.ex).toUInt64
-  let B := if k > 0 then (if k < 128 then mant b >>> k else ⟨0, 0⟩) else mant b
+  let B := if k > 0 then (if k < 128 then b.mant >>> k else ⟨0, 0⟩) else b.mant
   if a.sgn ^^^ b.sgn != 0 then
     let C := A - B
     let ex := if C.hi != 0 then 63 - log2u64 C.hi else 64 + (63 - log2u64 C.lo)
     if ex > 0 then
       let C :=
-        if k == 1 then (A <<< ex) - (mant b <<< (ex - 1)) -- Sterbenz case
+        if k == 1 then (A <<< ex) - (b.mant <<< (ex - 1)) -- Sterbenz case
         else (A <<< ex) - (B <<< ex)
       let ex' := 63 - log2u64 C.hi
-      ofMant (C <<< ex') (a.ex - ex.toInt64 - ex'.toInt64) a.sgn
-    else ofMant C a.ex a.sgn
+      DInt.ofMant (C <<< ex') (a.ex - ex.toInt64 - ex'.toInt64) a.sgn
+    else DInt.ofMant C a.ex a.sgn
   else
     let C := A + B
     if C.lt A then
       let C := C >>> (1 : UInt64)
-      ofMant ⟨C.hi ||| 0x8000000000000000, C.lo⟩ (a.ex + 1) a.sgn
-    else ofMant C a.ex a.sgn
+      DInt.ofMant ⟨C.hi ||| 0x8000000000000000, C.lo⟩ (a.ex + 1) a.sgn
+    else DInt.ofMant C a.ex a.sgn
 
 /-- Sum of two `DInt`s (`add_dint`). -/
 @[expose] public def add (a b : DInt) : DInt :=
@@ -87,15 +80,15 @@ namespace CRMath.Tan
 
 /-- Truncated product of two `DInt`s (`mul_dint`). -/
 @[expose] public def mul (a b : DInt) : DInt :=
-  let r := (mant a).mulHigh (mant b)
+  let r := a.mant.mulHigh b.mant
   let ex := r.hi >>> 63
-  ofMant (r <<< (1 - ex)) (a.ex + b.ex + ex.toInt64 - 1) (a.sgn ^^^ b.sgn)
+  DInt.ofMant (r <<< (1 - ex)) (a.ex + b.ex + ex.toInt64 - 1) (a.sgn ^^^ b.sgn)
 
 /-- Truncated product of two `DInt`s, ignoring the low part of `b` (`mul_dint_21`). -/
 @[expose] public def mul21 (a b : DInt) : DInt :=
   let r := (U128.mul64 a.hi b.hi).add64 (UInt64.mulHi a.lo b.hi)
   let ex := r.hi >>> 63
-  ofMant (r <<< (1 - ex)) (a.ex + b.ex + ex.toInt64 - 1) (a.sgn ^^^ b.sgn)
+  DInt.ofMant (r <<< (1 - ex)) (a.ex + b.ex + ex.toInt64 - 1) (a.sgn ^^^ b.sgn)
 
 /-- `Tinv[i] = ⌊2 ^ 127 / (2 ^ 63 + i 2 ^ 55 + 2 ^ 55 - 1)⌋` for `0 ≤ i < 256` (`Tinv`). -/
 @[expose] public def Tinv : Array UInt64 := #[
