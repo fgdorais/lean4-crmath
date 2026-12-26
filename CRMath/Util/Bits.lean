@@ -11,8 +11,8 @@ Core's `UInt32.log2` compiles to a loop with one iteration per bit, which is far
 `__builtin_clz` of the C code. `log2u32` computes the same value in five branch-free steps, and
 `log2u64` does the same for `UInt64.log2`.
 
-Both are temporary: leanprover/lean4#17342 makes core's `log2` functions use `clz`. Once it is in our
-toolchain, replace them with `UInt32.log2` and `UInt64.log2`.
+Both are temporary: leanprover/lean4#17342 makes core's `log2` functions use `clz`. Once it is in
+our toolchain, replace them with `UInt32.log2` and `UInt64.log2`.
 -/
 
 namespace CRMath
