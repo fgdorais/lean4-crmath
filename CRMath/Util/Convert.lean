@@ -16,6 +16,9 @@ times slower than a C cast, so the compiled code uses core's `Float32.toFloat` a
 The two agree on every input: both are the IEEE 754 `convertFormat` operations with rounding to
 nearest, ties to even, and they differ only in the payload of a NaN result, which `toBits` does not
 expose because it maps every NaN to the canonical one.
+
+This module is internal to CRMath and not part of its API. Its declarations are public only so that
+the kernel can unfold the `cr*` functions, and they may change in any release.
 -/
 
 namespace CRMath

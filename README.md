@@ -76,9 +76,20 @@ Special values (infinities, signed zeros, NaN, and arguments outside the domain)
 Annex F, as in CORE-MATH: for example `crLog` is `-∞` at `±0` and NaN on negative numbers, and
 `crPow x 0 = 1` even for a NaN `x`. Each function's docstring lists its notable special values.
 
-The ports' tables and helpers live in the `CRMath` namespace (for example `CRMath.Exp` and
-`CRMath.Expf` for `crExp` on `Float` and `Float32`). They are public only so that the kernel can
-unfold the functions, and they may change in any release.
+Everything else is internal, even where it is declared `public`. Module by module:
+
+| Modules | Status |
+|---|---|
+| `CRMath`, `CRMath.Float`, `CRMath.Float32` | public: import the functions of both types or of one type |
+| `CRMath.Float.*`, `CRMath.Float32.*` | public to import, one function each; only the `Float.cr*` or `Float32.cr*` function in it is API |
+| `CRMath.Util.*` | internal: don't import these modules directly |
+| `CRMathTest`, `CRMathTest.*`, `tools.Check` | internal: tests and checking tools |
+
+The ports' tables and helpers, including everything in `CRMath.Util.*`, live in the `CRMath`
+namespace (for example `CRMath.Exp` and `CRMath.Expf` for `crExp` on `Float` and `Float32`). So a
+declaration whose name starts with `CRMath.` is never part of the API. These declarations are
+public only so that the kernel can unfold the functions, and they may change or disappear in any
+release.
 
 ## Performance
 

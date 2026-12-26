@@ -15,6 +15,9 @@ and Alexei Sibidanov. A `TInt` with fields `(h, m, l, ex, sgn)` stands for
 `(-1) ^ sgn * (h / 2 ^ 64 + m / 2 ^ 128 + l / 2 ^ 192) * 2 ^ ex`; either `h = m = l = 0` or the
 top bit of `h` is set. The C type `u128` and the 192-bit significand are modeled by `Nat` with
 explicit reduction modulo `2 ^ 192`.
+
+This module is internal to CRMath and not part of its API. Its declarations are public only so that
+the kernel can unfold the `cr*` functions, and they may change in any release.
 -/
 
 namespace CRMath

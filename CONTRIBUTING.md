@@ -39,6 +39,10 @@ The workflows in `.github/workflows` come from the Batteries cell template: leav
 - **Module system.** Start the file with `module`. Tables and helpers are `@[expose] public def`, so
   that the kernel can unfold them downstream; use `meta import CRMath.Util.HexFloat` for the
   `hexf!` and `hexf32!` literals and `public import` for the utilities.
+- **Internal modules.** Only the `Float.cr*` and `Float32.cr*` functions are API (see the README).
+  Shared helpers go in `CRMath/Util`, whose modules are internal, and every declaration there stays
+  in the `CRMath` namespace. The module doc of a new `CRMath/Util` file ends with the same note as
+  the others.
 - **Names.** Helpers live in `CRMath.<Fn>` (binary64) or `CRMath.<Fn>f` (binary32). The public
   function `Float.crFn` or `Float32.crFn` comes after `end`, with `open CRMath CRMath.<Fn> in`. Its
   docstring says what it computes, its range where that helps, its notable special values, and which

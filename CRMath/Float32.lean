@@ -33,4 +33,7 @@ public import CRMath.Float32.Tanh
 # Correctly rounded functions for `Float32`
 
 Imports every `Float32.cr*` function. Use `CRMath` to import both `Float` and `Float32`.
+
+Only the `Float32.cr*` functions are API. The imported modules also contain tables and helpers, in
+the `CRMath` namespace, which are internal and may change in any release.
 -/

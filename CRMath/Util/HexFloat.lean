@@ -19,6 +19,9 @@ Batteries (`Batteries.Util.HexFloat`, where this file comes from) when both are 
 
 Underscores are not allowed, and the exponent is decimal, as in C. A literal without a `p`
 exponent has exponent `0`.
+
+This module is internal to CRMath and not part of its API. Its declarations are public only so that
+CRMath's other modules can use the literals, and they may change in any release.
 -/
 
 public meta section
