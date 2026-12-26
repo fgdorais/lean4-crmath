@@ -478,6 +478,14 @@ CRMath.Sin.size_U1	10902834884369884597
 CRMath.Sin.size_U2	17901618662925606275
 CRMath.Sin.smallAccurate
 CRMath.Sin.u128ToFloat
+CRMath.Sincos.finish
+CRMath.Sincos.large
+CRMath.Sincos.moderate
+CRMath.Sincos.sinCosDD
+CRMath.Sincosf.big
+CRMath.Sincosf.database
+CRMath.Sincosf.finish
+CRMath.Sincosf.st
 CRMath.Sinf.a
 CRMath.Sinf.ab
 CRMath.Sinf.addSign
@@ -694,6 +702,8 @@ CRMathTest.Pow.cases32
 CRMathTest.Pow.cases64
 CRMathTest.Sin.cases32
 CRMathTest.Sin.cases64
+CRMathTest.Sincos.cases32
+CRMathTest.Sincos.cases64
 CRMathTest.Sinh.cases32
 CRMathTest.Sinh.cases64
 CRMathTest.Symmetry.even32
@@ -702,6 +712,8 @@ CRMathTest.Symmetry.odd32
 CRMathTest.Symmetry.odd64
 CRMathTest.Symmetry.same32
 CRMathTest.Symmetry.same64
+CRMathTest.Symmetry.sincos32
+CRMathTest.Symmetry.sincos64
 CRMathTest.Tan.cases32
 CRMathTest.Tan.cases64
 CRMathTest.Tanh.cases32
@@ -714,6 +726,8 @@ CRMathTest.check32
 CRMathTest.check32₂
 CRMathTest.check64
 CRMathTest.check64₂
+CRMathTest.checkPair32
+CRMathTest.checkPair64
 Float.crAcos
 Float.crAcosh
 Float.crAsin
@@ -734,6 +748,7 @@ Float.crLog1p
 Float.crLog2
 Float.crPow
 Float.crSin
+Float.crSincos
 Float.crSinh
 Float.crTan
 Float.crTanh
@@ -757,6 +772,7 @@ Float32.crLog1p
 Float32.crLog2
 Float32.crPow
 Float32.crSin
+Float32.crSincos
 Float32.crSinh
 Float32.crTan
 Float32.crTanh
