@@ -5,6 +5,8 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 module
 
 meta import Batteries.Util.HexFloat
+public import CRMath.Util.Bits
+public import CRMath.Util.U128
 
 /-!
 # 128-bit floating-point numbers for accurate paths
@@ -14,7 +16,7 @@ Port of CORE-MATH's `dint.h` (`src/binary64/log/dint.h` and `src/binary64/log10/
 `log10.c`) and the conversions `dint_fromd` and `dint_tod` that `log.c` and `log10.c` share.
 A `DInt` with fields `(hi, lo, ex, sgn)` stands for
 `(-1) ^ sgn * (hi + lo / 2 ^ 64) * 2 ^ (ex - 63)`.
-The C type `u128` is modeled by `Nat` with explicit reduction modulo `2 ^ 128`.
+The C type `u128` is `CRMath.U128`.
 -/
 
 namespace CRMath
@@ -34,11 +36,11 @@ deriving Inhabited
 namespace DInt
 
 /-- The significand as a 128-bit integer. -/
-@[expose, inline] public def mant (a : DInt) : Nat := a.hi.toNat <<< 64 ||| a.lo.toNat
+@[expose, inline] public def mant (a : DInt) : U128 := ⟨a.hi, a.lo⟩
 
-/-- A `DInt` from a 128-bit significand `r < 2 ^ 128`. -/
-@[expose, inline] public def ofMant (r : Nat) (ex : Int64) (sgn : UInt64) : DInt :=
-  ⟨(r >>> 64).toUInt64, r.toUInt64, ex, sgn⟩
+/-- A `DInt` from its 128-bit significand `r`. -/
+@[expose, inline] public def ofMant (r : U128) (ex : Int64) (sgn : UInt64) : DInt :=
+  ⟨r.hi, r.lo, ex, sgn⟩
 
 /-- `0` (`ZERO`). -/
 @[expose] public def zero : DInt := ⟨0, 0, 0, 0⟩
@@ -65,25 +67,27 @@ namespace DInt
   let B := b.mant
   let B :=
     if a.ex > b.ex then
-      let sh := (a.ex - b.ex).toNatClampNeg
+      let sh := (a.ex - b.ex).toUInt64
       -- round to nearest
-      let B := if sh ≤ 128 then (B + ((B >>> (sh - 1)) &&& 1)) % 2 ^ 128 else B
-      if sh < 128 then B >>> sh else 0
+      if sh < 128 then B.add64 ((B >>> (sh - 1)).lo &&& 1) >>> sh else ⟨0, 0⟩
     else B
-  let (C, mEx) :=
-    if a.sgn ^^^ b.sgn != 0 then ((A + (2 ^ 128 - B)) % 2 ^ 128, a.ex)
-    else if A + B ≥ 2 ^ 128 then
-      let C := (A + B) % 2 ^ 128
-      let C := (C + (C &&& 1)) % 2 ^ 128
-      (2 ^ 127 ||| (C >>> 1), a.ex + 1)
-    else (A + B, a.ex)
-  let ch := (C >>> 64).toUInt64
-  let cl := C.toUInt64
-  let ex : UInt64 :=
-    if ch != 0 then 63 - ch.log2 else 64 + (if cl != 0 then 63 - cl.log2 else a.ex.toUInt64)
-  -- `C` is shifted by at most 127 unless it is zero
-  let C := if C == 0 then 0 else (C <<< ex.toNat) % 2 ^ 128
-  ofMant C (mEx - ex.toInt64) a.sgn
+  if a.sgn ^^^ b.sgn != 0 then finish (A - B) a.ex
+  else
+    let C := A + B
+    if C.lt A then
+      let C := C.add64 (C.lo &&& 1) >>> (1 : UInt64)
+      finish ⟨C.hi ||| 0x8000000000000000, C.lo⟩ (a.ex + 1)
+    else finish C a.ex
+where
+  /-- Normalizes the significand `C`, for the exponent `ex`. -/
+  finish (C : U128) (ex : Int64) : DInt :=
+    if C.hi != 0 then
+      let n := 63 - log2u64 C.hi
+      ofMant (C <<< n) (ex - n.toInt64) a.sgn
+    else if C.lo != 0 then
+      let n := 63 - log2u64 C.lo
+      ofMant ⟨C.lo <<< n, 0⟩ (ex - 64 - n.toInt64) a.sgn
+    else ofMant C (ex - (64 + a.ex)) a.sgn
 
 /-- Sum of two `DInt`s (`add_dint`). -/
 @[expose] public def add (a b : DInt) : DInt :=
@@ -96,33 +100,29 @@ namespace DInt
 
 /-- Product of two `DInt`s, with 126 bits of accuracy (`mul_dint`). -/
 @[expose] public def mul (a b : DInt) : DInt :=
-  let t := a.hi.toNat * b.hi.toNat
-  let s := a.hi.toNat * b.lo.toNat + a.lo.toNat * b.hi.toNat
-  let m := s % 2 ^ 128
-  let t := (t + ((s >>> 128) <<< 64)) % 2 ^ 128
-  let t := (t + (m >>> 64)) % 2 ^ 128
+  let t := U128.mul64 a.hi b.hi
+  let m1 := U128.mul64 a.hi b.lo
+  let m := m1 + U128.mul64 a.lo b.hi
+  let t : U128 := ⟨t.hi + (m.lt m1).toUInt64, t.lo⟩
+  let t := t.add64 m.hi
   -- ensure that the high bit is set
-  let ex : Int64 := if t >>> 127 == 0 then 1 else 0
-  let t := if ex != 0 then (t <<< 1) % 2 ^ 128 else t
-  let t := (t + ((m % 2 ^ 64) >>> 63)) % 2 ^ 128
-  ofMant t (a.ex + b.ex - ex + 1) (a.sgn ^^^ b.sgn)
+  let ex := (1 : UInt64) - (t.hi >>> 63)
+  let t := (t <<< ex).add64 (m.lo >>> 63)
+  ofMant t (a.ex + b.ex - ex.toInt64 + 1) (a.sgn ^^^ b.sgn)
 
 /-- Product of an integer `b` with `|b| < 2 ^ 63` and a `DInt` (`mul_dint_2`). -/
 @[expose] public def mulInt (b : Int64) (a : DInt) : DInt :=
   if b == 0 then zero else
   let c : UInt64 := if b < 0 then (0 - b).toUInt64 else b.toUInt64
   let sgn : UInt64 := if b < 0 then (if a.sgn == 0 then 1 else 0) else a.sgn
-  let t := a.hi.toNat * c.toNat
-  let m : Nat := if t >>> 64 != 0 then ((63 : UInt64) - (t >>> 64).toUInt64.log2).toNat else 64
-  let t := (t <<< m) % 2 ^ 128
-  let l := ((a.lo.toNat * c.toNat <<< (m - 1)) % 2 ^ 128) >>> 63
-  let (t, m) :=
-    if l + t ≥ 2 ^ 128 then
-      let t := (l + t) % 2 ^ 128
-      let t := (t + (t &&& 1)) % 2 ^ 128
-      (2 ^ 127 ||| (t >>> 1), m - 1)
-    else (l + t, m)
-  ofMant t (a.ex + 64 - Int64.ofNat m) sgn
+  let t := U128.mul64 a.hi c
+  let m := if t.hi != 0 then 63 - log2u64 t.hi else 64
+  let l := (U128.mul64 a.lo c <<< (m - 1)) >>> (63 : UInt64)
+  let t := l + (t <<< m)
+  if t.lt l then
+    let t := t.add64 (t.lo &&& 1) >>> (1 : UInt64)
+    ofMant ⟨t.hi ||| 0x8000000000000000, t.lo⟩ (a.ex + 65 - m.toInt64) sgn
+  else ofMant t (a.ex + 64 - m.toInt64) sgn
 
 /-- `INVERSE_2[i - 128]` approximates `1 / (1 + (i - 128) / 2 ^ 8)` (`_INVERSE_2`). -/
 @[expose] public def inverse : Array DInt := #[
@@ -511,7 +511,7 @@ where
   let u := b.toBits
   let e := (u >>> 52) &&& 0x7ff
   let m := (u &&& 0x000fffffffffffff) + (if e != 0 then 0x0010000000000000 else 0)
-  let t := 63 - m.log2
+  let t := 63 - log2u64 m
   ⟨m <<< t, 0, e.toInt64 - 0x3ff - (if t > 11 then (t - 12).toInt64 else 0),
     if b < 0.0 then 1 else 0⟩
 
