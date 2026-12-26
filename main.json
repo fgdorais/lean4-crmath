@@ -2,15 +2,15 @@
  "schema": 1,
  "repo": "fgdorais/lean4-crmath",
  "branch": "main",
- "sha": "cef99e49526ecad5a938ab93906df9666737f4fa",
- "run": "https://github.com/fgdorais/lean4-crmath/actions/runs/51910032330",
- "time": "2026-12-26T06:37:16+00:00",
+ "sha": "5c171b18345e6fb6ceea8614b9bde28046322645",
+ "run": "https://github.com/fgdorais/lean4-crmath/actions/runs/51966905688",
+ "time": "2026-12-26T15:19:14+00:00",
  "toolchain": "leanprover/lean4:v4.38.0-rc2",
  "packages": [
   {
    "name": "batteries",
    "url": "https://github.com/leanprover-community/batteries",
-   "rev": "00039a73925e2518a9ad449e39f3f84d8805f8d8",
+   "rev": "5da06888b1dbd455c80946ed0e5cf438795979c5",
    "inputRev": "main",
    "subDir": null
   }
