@@ -8,6 +8,8 @@ meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Util.DoubleDouble
 public import CRMath.Util.DInt
+public import CRMath.Util.Bits
+public import CRMath.Util.U128
 
 /-!
 # Correctly rounded `tan` for `Float`
@@ -19,13 +21,11 @@ The accurate path uses the variant of `dint64_t` that `tan.c` copies from `dint.
 `pow.c`. It differs from the one in `CRMath.Util.DInt`: a `DInt` with fields
 `(hi, lo, ex, sgn)` stands here for `(-1) ^ sgn * (hi / 2 ^ 64 + lo / 2 ^ 128) * 2 ^ ex`,
 products are truncated, and sums are exact in the Sterbenz case. The structure is shared, and
-the operations below are local to this file.
+the operations below are local to this file (`Pow.lean` reuses `add` and `cmpAbs`). The C type
+`u128` is `CRMath.U128`.
 -/
 
 namespace CRMath.Tan
-
-/-- `2 ^ 128`. -/
-@[expose, inline] public def M : Nat := 2 ^ 128
 
 /-! ### 128-bit arithmetic of `tan.c` -/
 
@@ -38,36 +38,44 @@ namespace CRMath.Tan
 /-- `2 ^ -11` (`MAGIC`). -/
 @[expose] public def magic : DInt := ⟨0x8000000000000000, 0, -10, 0⟩
 
+/-- The significand of `a`. -/
+@[expose, inline] public def mant (a : DInt) : U128 := ⟨a.hi, a.lo⟩
+
+/-- The `DInt` with significand `r`. -/
+@[expose, inline] public def ofMant (r : U128) (ex : Int64) (sgn : UInt64) : DInt :=
+  ⟨r.hi, r.lo, ex, sgn⟩
+
 /-- Compares absolute values; a `DInt` with `hi = 0` counts as zero (`cmp_dint_abs`). -/
 @[expose] public def cmpAbs (a b : DInt) : Ordering :=
   if a.hi == 0 then (if b.hi == 0 then .eq else .lt)
   else if b.hi == 0 then .gt
   else if a.ex < b.ex then .lt
   else if a.ex > b.ex then .gt
-  else compare a.mant b.mant
+  else if (mant a).lt (mant b) then .lt
+  else if (mant b).lt (mant a) then .gt
+  else .eq
 
 /-- `a + b` when `|a| > |b|` (the main part of `add_dint`). -/
 @[expose] public def addAux (a b : DInt) : DInt :=
-  let A := a.mant
+  let A := mant a
   let k := (a.ex - b.ex).toUInt64
-  let B := if k > 0 then (if k < 128 then b.mant >>> k.toNat else 0) else b.mant
+  let B := if k > 0 then (if k < 128 then mant b >>> k else ⟨0, 0⟩) else mant b
   if a.sgn ^^^ b.sgn != 0 then
-    let C := (A + M - B) % M
-    let ch := (C >>> 64).toUInt64
-    let ex : UInt64 := if ch != 0 then 63 - ch.log2 else 64 + (63 - C.toUInt64.log2)
-    let (C, rex, ex) :=
-      if ex > 0 then
-        let C :=
-          if k == 1 then -- Sterbenz case
-            ((A <<< ex.toNat) % M + M - (b.mant <<< (ex - 1).toNat) % M) % M
-          else ((A <<< ex.toNat) % M + M - (B <<< ex.toNat) % M) % M
-        (C, a.ex - ex.toInt64, (63 : UInt64) - (C >>> 64).toUInt64.log2)
-      else (C, a.ex, ex)
-    DInt.ofMant ((C <<< ex.toNat) % M) (rex - ex.toInt64) a.sgn
+    let C := A - B
+    let ex := if C.hi != 0 then 63 - log2u64 C.hi else 64 + (63 - log2u64 C.lo)
+    if ex > 0 then
+      let C :=
+        if k == 1 then (A <<< ex) - (mant b <<< (ex - 1)) -- Sterbenz case
+        else (A <<< ex) - (B <<< ex)
+      let ex' := 63 - log2u64 C.hi
+      ofMant (C <<< ex') (a.ex - ex.toInt64 - ex'.toInt64) a.sgn
+    else ofMant C a.ex a.sgn
   else
     let C := A + B
-    if C ≥ M then DInt.ofMant (2 ^ 127 ||| ((C % M) >>> 1)) (a.ex + 1) a.sgn
-    else DInt.ofMant C a.ex a.sgn
+    if C.lt A then
+      let C := C >>> (1 : UInt64)
+      ofMant ⟨C.hi ||| 0x8000000000000000, C.lo⟩ (a.ex + 1) a.sgn
+    else ofMant C a.ex a.sgn
 
 /-- Sum of two `DInt`s (`add_dint`). -/
 @[expose] public def add (a b : DInt) : DInt :=
@@ -79,17 +87,15 @@ namespace CRMath.Tan
 
 /-- Truncated product of two `DInt`s (`mul_dint`). -/
 @[expose] public def mul (a b : DInt) : DInt :=
-  let m1 := a.hi.toNat * b.lo.toNat
-  let m2 := a.lo.toNat * b.hi.toNat
-  let r := a.hi.toNat * b.hi.toNat + (m1 >>> 64) + (m2 >>> 64)
-  let ex := r >>> 127
-  DInt.ofMant ((r <<< (1 - ex)) % M) (a.ex + b.ex + Int64.ofNat ex - 1) (a.sgn ^^^ b.sgn)
+  let r := (mant a).mulHigh (mant b)
+  let ex := r.hi >>> 63
+  ofMant (r <<< (1 - ex)) (a.ex + b.ex + ex.toInt64 - 1) (a.sgn ^^^ b.sgn)
 
 /-- Truncated product of two `DInt`s, ignoring the low part of `b` (`mul_dint_21`). -/
 @[expose] public def mul21 (a b : DInt) : DInt :=
-  let r := a.hi.toNat * b.hi.toNat + ((a.lo.toNat * b.hi.toNat) >>> 64)
-  let ex := r >>> 127
-  DInt.ofMant ((r <<< (1 - ex)) % M) (a.ex + b.ex + Int64.ofNat ex - 1) (a.sgn ^^^ b.sgn)
+  let r := (U128.mul64 a.hi b.hi).add64 (UInt64.mulHi a.lo b.hi)
+  let ex := r.hi >>> 63
+  ofMant (r <<< (1 - ex)) (a.ex + b.ex + ex.toInt64 - 1) (a.sgn ^^^ b.sgn)
 
 /-- `Tinv[i] = ⌊2 ^ 127 / (2 ^ 63 + i 2 ^ 55 + 2 ^ 55 - 1)⌋` for `0 ≤ i < 256` (`Tinv`). -/
 @[expose] public def Tinv : Array UInt64 := #[
@@ -159,19 +165,19 @@ namespace CRMath.Tan
     0x80c121b28bd1ba98, 0x8080808080808081, 0x8040201008040201, 0x8000000000000000]
 
 /-- One truncated Newton step on the 64-bit inverse `t` of `h` (part of `inv_dint`). -/
-@[expose, inline] public def newton (h t : Nat) (s1 s2 : Nat) : Nat :=
-  let e := (2 ^ 127 + M - h * t) % M
-  let e := (t * (e >>> s1)) % M
-  (t + (e >>> s2)) % 2 ^ 64
+@[expose, inline] public def newton (h t s1 s2 : UInt64) : UInt64 :=
+  let e : U128 := ⟨0x8000000000000000, 0⟩ - U128.mul64 h t
+  let e := (e >>> s1).mulLow t
+  t + (e >>> s2).lo
 
 /-- `1 / a` for nonzero `a` (`inv_dint`). -/
 @[expose] public def inv (a : DInt) : DInt :=
-  let h := a.hi.toNat
-  let t := Tinv[((h >>> 55) &&& 0xff)]!.toNat
+  let h := a.hi
+  let t := Tinv[((h >>> 55) &&& 0xff).toNat]!
   let t := newton h t 55 72
   let t := newton h t 47 80
   let t := newton h t 31 96
-  let r : DInt := ⟨t.toUInt64, 0, 1 - a.ex, 1⟩
+  let r : DInt := ⟨t, 0, 1 - a.ex, 1⟩
   let q := mul21 a r
   let r := { r with sgn := 0 }
   let q := add one q
@@ -186,7 +192,7 @@ namespace CRMath.Tan
   let u := b.toBits
   let e := (u >>> 52) &&& 0x7ff
   let m := (u &&& 0xfffffffffffff) + (if e != 0 then 0x10000000000000 else 0)
-  let t := 63 - m.log2
+  let t := 63 - log2u64 m
   let ex := e.toInt64 - 0x3fe - (if t > 11 then (t - 12).toInt64 else 0)
   ⟨m <<< t, 0, ex, if b < 0.0 then 1 else 0⟩
 
@@ -1044,42 +1050,50 @@ for `0 ≤ i < 256` (`SC`). -/
 /-- Shifts `X` so that the top bit of `X.hi` is set, if `X ≠ 0` (`normalize`). -/
 @[expose] public def normalize (X : DInt) : DInt :=
   if X.hi != 0 then
-    let cnt := 63 - X.hi.log2
+    let cnt := 63 - log2u64 X.hi
     if cnt != 0 then
       ⟨(X.hi <<< cnt) ||| (X.lo >>> (64 - cnt)), X.lo <<< cnt, X.ex - cnt.toInt64, X.sgn⟩
     else X
   else if X.lo != 0 then
-    let cnt := 63 - X.lo.log2
+    let cnt := 63 - log2u64 X.lo
     ⟨X.lo <<< cnt, 0, X.ex - 64 - cnt.toInt64, X.sgn⟩
   else X
-
-/-- `T[i] / 2 ^ 64 + ⋯ + T[i + n - 1] / 2 ^ (64 n)` scaled by `2 ^ (64 n)`. -/
-@[expose] public def tWords (i n : Nat) : Nat :=
-  (List.range n).foldl (fun acc j => (acc <<< 64) + T[i + j]!.toNat) 0
 
 /-- `X / (2π) mod 1` for normalized `X`, normalized (`reduce`). -/
 @[expose] public def reduce (X : DInt) : DInt :=
   let e := X.ex
-  let h := X.hi.toNat
+  let h := X.hi
   if e ≤ 1 then
-    let P := h * tWords 0 2
-    let tiny := (P % 2 ^ 64).toUInt64
-    let Y := normalize ⟨(P >>> 128).toUInt64, (P >>> 64).toUInt64, e, X.sgn⟩
+    -- `h * (T[0] * 2 ^ 64 + T[1]) = P1 * 2 ^ 64 + P0.lo`
+    let P0 := U128.mul64 h T[1]!
+    let P1 := U128.mulAdd64 h T[0]! P0.hi
+    let tiny := P0.lo
+    let Y := normalize ⟨P1.hi, P1.lo, e, X.sgn⟩
     let d := e - Y.ex
     if d != 0 then { Y with lo := Y.lo ||| (tiny >>> (64 - d).toUInt64) } else Y
   else
     let i := if e < 127 then 0 else ((e - 127 + 63) >>> 6).toNatClampNeg
-    let f := (e - 64 * Int64.ofNat i).toNatClampNeg
-    let P := h * tWords i 4
-    let P := if f > 64 then (P + ((h * T[i + 4]!.toNat) >>> 64)) % 2 ^ 320 else P
-    let tiny := ((P >>> (128 - f)) % 2 ^ 64).toUInt64
-    let Y := normalize
-      ⟨((P >>> (256 - f)) % 2 ^ 64).toUInt64, ((P >>> (192 - f)) % 2 ^ 64).toUInt64, 0, X.sgn⟩
+    let f := (e - 64 * Int64.ofNat i).toUInt64 -- `2 ≤ f ≤ 127`
+    -- the product of `h` and `T[i], …, T[i + 3]` has the 64-bit words
+    -- `P3.hi, P3.lo, P2.lo, P1.lo, P0.lo`, from high to low
+    let P0 := U128.mulAdd64 h T[i + 3]! (if f > 64 then UInt64.mulHi h T[i + 4]! else 0)
+    let P1 := U128.mulAdd64 h T[i + 2]! P0.hi
+    let P2 := U128.mulAdd64 h T[i + 1]! P1.hi
+    let P3 := U128.mulAdd64 h T[i]! P2.hi
+    -- drop the integer part, and keep `hi, lo, tiny`
+    if f > 64 then reduceTail P3.lo P2.lo P1.lo P0.lo (128 - f) X.sgn
+    else reduceTail P3.hi P3.lo P2.lo P1.lo (64 - f) X.sgn
+where
+  /-- The normalized fraction from the bits of `(w3, w2, w1, w0)` from bit `r < 64` up. -/
+  reduceTail (w3 w2 w1 w0 r sgn : UInt64) : DInt :=
+    let word (a b : UInt64) : UInt64 := ((⟨a, b⟩ : U128) >>> r).lo
+    let tiny := word w1 w0
+    let Y := normalize ⟨word w3 w2, word w2 w1, 0, sgn⟩
     if Y.ex < 0 then { Y with lo := Y.lo ||| (tiny >>> (64 + Y.ex).toUInt64) } else Y
 
 /-- For `0 ≤ X < 1`, returns `i` and `X - i / 2 ^ 11` with `0 ≤ X - i / 2 ^ 11 < 2 ^ -11`
 (`reduce2`). -/
-@[expose] public def reduce2 (X : DInt) : UInt64 × DInt :=
+@[expose, inline] public def reduce2 (X : DInt) : UInt64 × DInt :=
   if X.ex ≤ -11 then (0, X) else
   let sh := (64 - 11 - X.ex).toUInt64
   (X.hi >>> sh, normalize { X with hi := X.hi &&& ((1 <<< sh) - 1) })
@@ -1142,34 +1156,39 @@ for `0 ≤ i < 256` (`SC`). -/
 /-! ### Fast path -/
 
 /-- `h + l ≈ c1 / 2 ^ 64 + c0 / 2 ^ 128`, rounded towards zero (`set_dd`). -/
-@[expose] public def setDD (c1 c0 : UInt64) : Float × Float :=
+@[expose, inline] public def setDD (c1 c0 : UInt64) : Float × Float :=
   if c1 != 0 then
-    let e := 63 - c1.log2
+    let e := 63 - log2u64 c1
     let (c1, c0) := if e != 0 then ((c1 <<< e) ||| (c0 >>> (64 - e)), c0 <<< e) else (c1, c0)
     let f : UInt64 := 0x3fe - e
     let h := Float.ofBits ((f <<< 52) ||| ((c1 <<< 1) >>> 12))
     let c0 := (c1 <<< 53) ||| (c0 >>> 11)
     if c0 != 0 then
-      let g := 63 - c0.log2
+      let g := 63 - log2u64 c0
       let c0 := c0 <<< g
       (h, Float.ofBits (((f - 53 - g) <<< 52) ||| ((c0 <<< 1) >>> 12)))
     else (h, 0.0)
   else if c0 != 0 then
-    let e := 63 - c0.log2
+    let e := 63 - log2u64 c0
     let f : UInt64 := 0x3fe - 64 - e
     let c0 := if e == 63 then 0 else c0 <<< (e + 1)
     let h := Float.ofBits ((f <<< 52) ||| (c0 >>> 12))
     let c0 := c0 <<< 52
     if c0 != 0 then
-      let g := 63 - c0.log2
+      let g := 63 - log2u64 c0
       let c0 := c0 <<< (g + 1)
       (h, Float.ofBits (((f - 53 - g) <<< 52) ||| (c0 >>> 12)))
     else (h, 0.0)
   else (0.0, 0.0)
 
+/-- `h + l ≈ q / 2 ^ 128 mod 1`, where `q = ⌊(w2 * 2 ^ 128 + w1 * 2 ^ 64 + w0) / 2 ^ e⌋` and
+`1 ≤ e ≤ 64` (the end of `reduce_fast`). -/
+@[expose, inline] public def setWords (w2 w1 w0 e : UInt64) : Float × Float :=
+  setDD ((⟨w2, w1⟩ : U128) >>> e).lo ((⟨w1, w0⟩ : U128) >>> e).lo
+
 /-- For `x > 0`, returns `i` and `h + l` with `i / 2 ^ 11 + h + l ≈ x / (2π) mod 1`,
 `0 ≤ h < 2 ^ -11` (`reduce_fast`). -/
-@[expose] public def reduceFast (x : Float) : UInt64 × Float × Float :=
+@[expose, inline] public def reduceFast (x : Float) : UInt64 × Float × Float :=
   let (h, l) :=
     if x ≤ hexf!"0x1.921fb54442d17p+2" then
       let ch := hexf!"0x1.45f306dc9c883p-3"
@@ -1178,17 +1197,19 @@ for `0 ≤ i < 256` (`SC`). -/
       (h, Float.fma hexf!"-0x1.6b01ec5417056p-57" x l)
     else
       let u := x.toBits
-      let e := ((u >>> 52) &&& 0x7ff).toNat
-      let m := ((1 : UInt64) <<< 52 ||| (u &&& 0xfffffffffffff)).toNat
-      let (Q, e) :=
-        if e ≤ 1074 then
-          (m * tWords 0 2 + ((m * T[2]!.toNat) >>> 64), 1075 - e)
-        else
-          let i := (e + 63 - 1138) >>> 6
-          (m * tWords i 3 + ((m * T[i + 3]!.toNat) >>> 64), 1139 + 64 * i - e)
-      let Q := Q % 2 ^ 192
-      let c := (Q >>> e) % M
-      setDD (c >>> 64).toUInt64 c.toUInt64
+      let e := (u >>> 52) &&& 0x7ff
+      let m := (1 : UInt64) <<< 52 ||| (u &&& 0xfffffffffffff)
+      if e ≤ 1074 then
+        let P0 := U128.mulAdd64 m T[1]! (UInt64.mulHi m T[2]!)
+        let P1 := U128.mulAdd64 m T[0]! P0.hi
+        setWords P1.hi P1.lo P0.lo (1075 - e)
+      else
+        let i := (e + 63 - 1138) >>> 6
+        let n := i.toNat
+        let P0 := U128.mulAdd64 m T[n + 2]! (UInt64.mulHi m T[n + 3]!)
+        let P1 := U128.mulAdd64 m T[n + 1]! P0.hi
+        let P2 := U128.mulAdd64 m T[n]! P1.hi
+        setWords P2.lo P1.lo P0.lo (1139 + 64 * i - e)
   -- `⌊h 2 ^ 11⌋` with `0 ≤ h ≤ 1`
   let y := h * hexf!"0x1p11"
   let (r, k) := DoubleDouble.roundEvenInt y
@@ -1209,7 +1230,7 @@ for `0 ≤ i < 256` (`SC`). -/
   (h, Float.fma a bl (Float.fma a bh (-h)))
 
 /-- `sin (2π (xh + xl))`, where `uh + ul ≈ (xh + xl) ^ 2` (`evalPSfast`). -/
-@[expose] public def evalPSfast (xh xl uh ul : Float) : Float × Float :=
+@[expose, inline] public def evalPSfast (xh xl uh ul : Float) : Float × Float :=
   let h := Float.fma PSfast[4]! uh PSfast[3]!
   let h := Float.fma h uh PSfast[2]!
   let (h, l) := sMul h uh ul
@@ -1221,7 +1242,7 @@ for `0 ≤ i < 256` (`SC`). -/
   (hi, Float.fma h xl (Float.fma l xh s))
 
 /-- `cos (2π (xh + xl))`, where `uh + ul ≈ (xh + xl) ^ 2` (`evalPCfast`). -/
-@[expose] public def evalPCfast (uh ul : Float) : Float × Float :=
+@[expose, inline] public def evalPCfast (uh ul : Float) : Float × Float :=
   let h := Float.fma PCfast[4]! uh PCfast[3]!
   let h := Float.fma h uh PCfast[2]!
   let (h, l) := sMul h uh ul
@@ -1229,7 +1250,7 @@ for `0 ≤ i < 256` (`SC`). -/
   (h, l + (PCfast[1]! + t))
 
 /-- Fast path: `h + l ≈ tan x` and a bound `err` (up to sign) on the error (`tan_fast`). -/
-@[expose] public def fast (x : Float) : Float × Float × Float :=
+@[expose, inline] public def fast (x : Float) : Float × Float × Float :=
   let neg := x < 0.0
   let (i, h, l) := reduceFast x.abs
   let i := i &&& 0x3ff
