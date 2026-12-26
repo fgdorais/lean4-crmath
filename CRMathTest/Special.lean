@@ -40,6 +40,16 @@ example : (Float.crSin (.ofBits 0x7FF0000000000000)).toBits
 example : (Float.crCos (.ofBits 0xFFF0000000000000)).toBits
     &&& 0x7FFFFFFFFFFFFFFF > 0x7FF0000000000000 := by
   decide +kernel
+example : (Float.crSincos (.ofBits 0x8000000000000000)).1.toBits = 0x8000000000000000 := by
+  decide +kernel
+example : (Float.crSincos (.ofBits 0x8000000000000000)).2.toBits = 0x3FF0000000000000 := by
+  decide +kernel
+example : (Float.crSincos (.ofBits 0xFFF0000000000000)).1.toBits
+    &&& 0x7FFFFFFFFFFFFFFF > 0x7FF0000000000000 := by
+  decide +kernel
+example : (Float.crSincos (.ofBits 0xFFF0000000000000)).2.toBits
+    &&& 0x7FFFFFFFFFFFFFFF > 0x7FF0000000000000 := by
+  decide +kernel
 example : (Float.crTan (.ofBits 0x7FF0000000000000)).toBits
     &&& 0x7FFFFFFFFFFFFFFF > 0x7FF0000000000000 := by
   decide +kernel
@@ -113,6 +123,12 @@ example : (Float32.crSin (.ofBits 0x80000000)).toBits = 0x80000000 := by decide 
 example : (Float32.crSin (.ofBits 0x7F800000)).toBits &&& 0x7FFFFFFF > 0x7F800000 := by
   decide +kernel
 example : (Float32.crCos (.ofBits 0xFF800000)).toBits &&& 0x7FFFFFFF > 0x7F800000 := by
+  decide +kernel
+example : (Float32.crSincos (.ofBits 0x80000000)).1.toBits = 0x80000000 := by decide +kernel
+example : (Float32.crSincos (.ofBits 0x80000000)).2.toBits = 0x3F800000 := by decide +kernel
+example : (Float32.crSincos (.ofBits 0xFF800000)).1.toBits &&& 0x7FFFFFFF > 0x7F800000 := by
+  decide +kernel
+example : (Float32.crSincos (.ofBits 0xFF800000)).2.toBits &&& 0x7FFFFFFF > 0x7F800000 := by
   decide +kernel
 example : (Float32.crTan (.ofBits 0x7F800000)).toBits &&& 0x7FFFFFFF > 0x7F800000 := by
   decide +kernel

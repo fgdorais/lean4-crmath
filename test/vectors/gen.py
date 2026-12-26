@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Generates `f64_F.txt.gz` and `f32_F.txt.gz` in Berkeley TestFloat format (`x [y] result flags`,
-hex bit patterns) for the functions `F` other than `expm1`, which has its own script.
+hex bit patterns; `x sin cos flags` for `sincos`) for the functions `F` other than `expm1`, which has
+its own script.
 
 Usage: gen.py CORE_MATH_SRC [F...]   (default: all; CORE_MATH_SRC is CORE-MATH's `src` directory,
 for example `native/core-math`)
@@ -291,6 +292,8 @@ UNARY = {
     'cos': (unary('cos', mpmath.cos, sp_trig(1.0)), (-1e3, 1e3)),
     'tan': (unary('tan', mpmath.tan, sp_trig(None)), (-1e3, 1e3)),
 }
+# functions with two results, given as pairs of unary functions
+PAIR = {'sincos': (UNARY['sin'][0], UNARY['cos'][0], (-1e3, 1e3))}
 BINARY = {'atan2': atan2, 'hypot': hypot, 'pow': pow_}
 
 def parse(t, w):
@@ -380,6 +383,17 @@ def job(args):
             except Exception as ex:
                 raise ValueError(f'{name} {w} {x!r}: {ex!r}')
             lines.append(f'{to_bits(x, w):0{d}X} {r:0{d}X} {fl:02X}')
+    elif name in PAIR:
+        g, g2, (lo, hi) = PAIR[name]
+        xs = special_inputs(w, lo, hi)
+        xs += [r[0] for r in hard_cases(wc_path(src, name, w), w, 1, 1000)]
+        xs += random_inputs(w, lo, hi, 4000, rng)
+        for x in xs:
+            try:
+                (r, fl), (r2, fl2) = g(x, w), g2(x, w)
+            except Exception as ex:
+                raise ValueError(f'{name} {w} {x!r}: {ex!r}')
+            lines.append(f'{to_bits(x, w):0{d}X} {r:0{d}X} {r2:0{d}X} {fl | fl2:02X}')
     else:
         g = BINARY[name]
         ps = binary_inputs(name, w, 4000, rng) + hard_cases(wc_path(src, name, w), w, 2, 1000)
@@ -396,7 +410,7 @@ def job(args):
 
 if __name__ == '__main__':
     src = sys.argv[1]
-    names = sys.argv[2:] or list(UNARY) + list(BINARY)
+    names = sys.argv[2:] or list(UNARY) + list(PAIR) + list(BINARY)
     jobs = [(src, n, w) for n in names for w in (64, 32)]
     with multiprocessing.Pool() as pool:
         for msg in pool.imap_unordered(job, jobs): print(msg, flush=True)
