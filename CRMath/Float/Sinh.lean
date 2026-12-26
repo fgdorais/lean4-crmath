@@ -166,7 +166,7 @@ where
   | 0 => f
   | i + 1 =>
     if db[3 * i]! == x.abs then
-      let sgn := Float.copySign 1.0 x
+      let sgn := CRMath.copySign 1.0 x
       sgn * db[3 * i + 1]! + sgn * db[3 * i + 2]!
     else loop i
 
@@ -221,7 +221,7 @@ exceptional cases (the end of `cr_sinh`). -/
 @[expose, inline] public def finish (x rh rl : Float) : Float :=
   let (rh, rl) := DoubleDouble.fastTwoSum rh rl
   let ml := (rl.toBits + 8) &&& 0xfffffffffffff
-  let sgn := Float.copySign 1.0 x
+  let sgn := CRMath.copySign 1.0 x
   let rh := sgn * rh + sgn * rl
   if ml ≤ 16 then database x rh else rh
 
@@ -246,9 +246,9 @@ open CRMath CRMath.Sinh in
       if lb == ub then lb else zero x
   else if aix > 0x408633ce8fb9f87d then -- |x| ≳ 710.47586
     if aix ≥ 0x7ff0000000000000 then x + x -- NaN, ±∞
-    else Float.copySign hexf!"0x1p1023" x * 2.0
+    else CRMath.copySign hexf!"0x1p1023" x * 2.0
   else
-    let sgn := Float.copySign 1.0 x
+    let sgn := CRMath.copySign 1.0 x
     let (t, il, th, tl, dx) := reduce ax
     let jl := -il
     let ie := il >>> 12

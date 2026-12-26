@@ -287,10 +287,10 @@ where
   let zt := (e.toFloat - lix[2 * j]!) * y
   let z := l * y + zt
   if z > hexf!"0x1p11" then
-    if isOdd y0 then Float32.copySign hexf32!"0x1p127" x0 * hexf32!"0x1p127"
+    if isOdd y0 then CRMath.copySign32 hexf32!"0x1p127" x0 * hexf32!"0x1p127"
     else hexf32!"0x1p127" * hexf32!"0x1p127"
   else if z < hexf!"-0x1.2cp11" then
-    if isOdd y0 then Float32.copySign hexf32!"0x1p-126" x0 * hexf32!"0x1p-126"
+    if isOdd y0 then CRMath.copySign32 hexf32!"0x1p-126" x0 * hexf32!"0x1p-126"
     else hexf32!"0x1p-126" * hexf32!"0x1p-126"
   else if z.abs < hexf!"0x1p-26" then narrow (hexf!"0x1p0" + z)
   else
@@ -347,6 +347,6 @@ is NaN for negative `x` and finite non-integer `y`; `pow (±0) y` is `±∞` for
     let xsgn := tx > (0x7ff : UInt64) <<< 52
     if xsgn && !isInt y && tx <<< 1 != 0 then (x - x) / (x - x)
     else if tx <<< 1 == 0 then -- x = ±0
-      if ty >>> 63 != 0 then (if isOdd y then 1.0 / Float32.copySign 0.0 x else 1.0 / 0.0)
-      else if isOdd y then Float32.copySign 1.0 x * 0.0 else 0.0
+      if ty >>> 63 != 0 then (if isOdd y then 1.0 / CRMath.copySign32 0.0 x else 1.0 / 0.0)
+      else if isOdd y then CRMath.copySign32 1.0 x * 0.0 else 0.0
     else main x y xsgn

@@ -173,4 +173,4 @@ open CRMath CRMath.Asinhf DoubleDouble in
   else
     let xd := xs.abs
     let x2 := xd * xd
-    narrow (Float.copySign (logPart (xd + (x2 + 1.0).sqrt)) xs)
+    narrow (CRMath.copySign (logPart (xd + (x2 + 1.0).sqrt)) xs)

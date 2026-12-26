@@ -25,7 +25,7 @@ open DoubleDouble
 
 /-- Sum of two double-doubles (`adddd` of `acosh.c`). -/
 @[expose, inline] public def addDD (xh xl ch cl : Float) : Float × Float :=
-  let (s, l) := CRMath.DoubleDouble.twoSum xh ch
+  let (s, l) := DoubleDouble.twoSum xh ch
   (s, l + (xl + cl))
 
 /-- Coefficients of `as_acosh_one` (pairs `(high, low)`). -/

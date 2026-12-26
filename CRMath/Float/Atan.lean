@@ -167,7 +167,7 @@ where
   | i + 1 =>
     let k := db.size / 3 - (i + 1)
     if ax == db[3 * k]! then
-      some (Float.copySign db[3 * k + 1]! x + Float.copySign 1.0 x * db[3 * k + 2]!)
+      some (CRMath.copySign db[3 * k + 1]! x + CRMath.copySign 1.0 x * db[3 * k + 2]!)
     else loop i
 
 open DoubleDouble in
@@ -180,7 +180,7 @@ open DoubleDouble in
       let h := -1.0 / x
       (h, Float.fma h x 1.0 * h)
     else
-      let ta := Float.copySign A[2 * i]! x
+      let ta := CRMath.copySign A[2 * i]! x
       let zta := x * ta
       let ztal := Float.fma x ta (-zta)
       let zmta := x - ta
@@ -200,8 +200,8 @@ open DoubleDouble in
   let (ah, al, alo) :=
     if i == 0 then (h, f, fl)
     else
-      let df := if i < 128 then Float.copySign 1.0 x * A[2 * i + 1]! else 0.0
-      let id := Float.copySign i.toUInt64.toFloat x
+      let df := if i < 128 then CRMath.copySign 1.0 x * A[2 * i + 1]! else 0.0
+      let id := CRMath.copySign i.toUInt64.toFloat x
       let ah := hexf!"0x1.921fb54442dp-7" * id
       let al := hexf!"0x1.8469898cc518p-55" * id
       let alo := hexf!"-0x1.fc8f8cbb5bf8p-104" * id
@@ -249,8 +249,8 @@ with `atan (±∞) = ±π/2` (rounded). Port of CORE-MATH's `cr_atan`. -/
   else
     let r : Float ⊕ (Float × Float × Float) :=
       if ax > 0x4062ded8e34a9035 then -- |x| > 0x1.2ded8e34a9035p+7
-        let ah := Float.copySign hexf!"0x1.921fb54442d18p+0" x
-        let al := Float.copySign hexf!"0x1.1a62633145c07p-54" x
+        let ah := CRMath.copySign hexf!"0x1.921fb54442d18p+0" x
+        let al := CRMath.copySign hexf!"0x1.1a62633145c07p-54" x
         if ax ≥ 0x434d02967c31cdb5 then -- |x| ≥ 0x1.d02967c31cdb5p+53
           .inl (if ax > (0x7ff : UInt64) <<< 52 then x + x else ah + al)
         else .inr (-1.0 / x, ah, al)
@@ -262,7 +262,7 @@ with `atan (±∞) = ±π/2` (rounded). Port of CORE-MATH's `cr_atan`. -/
         let ut2 := (ut * ut) >>> 16
         let i := ((c[3 * i]! <<< 16) + ut * c[3 * i + 1]! - ut2 * c[3 * i + 2]!) >>> (16 + 9)
         let i := i.toNat
-        let sgn := Float.copySign 1.0 x
+        let sgn := CRMath.copySign 1.0 x
         let ta := sgn * A[2 * i]!
         let id := sgn * i.toUInt64.toFloat
         let al := sgn * A[2 * i + 1]! + hexf!"0x1.8469898cc517p-55" * id

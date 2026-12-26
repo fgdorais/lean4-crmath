@@ -37,7 +37,7 @@ The workflows in `.github/workflows` come from the Batteries cell template: leav
   that errno and exception flags are not modeled. Mention any table or helper shared with another
   port, and any behavior that differs from C (only signaling NaNs so far).
 - **Module system.** Start the file with `module`. Tables and helpers are `@[expose] public def`, so
-  that the kernel can unfold them downstream; use `meta import Batteries.Util.HexFloat` for the
+  that the kernel can unfold them downstream; use `meta import CRMath.Util.HexFloat` for the
   `hexf!` and `hexf32!` literals and `public import` for the utilities.
 - **Names.** Helpers live in `CRMath.<Fn>` (binary64) or `CRMath.<Fn>f` (binary32). The public
   function `Float.crFn` or `Float32.crFn` comes after `end`, with `open CRMath CRMath.<Fn> in`. Its

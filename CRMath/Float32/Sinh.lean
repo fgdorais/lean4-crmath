@@ -61,12 +61,12 @@ open CRMath CRMath.Sinhf DoubleDouble in
   if ux > 0x8565a9f8 then -- |x| > 0x1.65a9f8p+6
     if ux ≥ 0xff000000 then
       if ux <<< 8 != 0 then x + x else x -- NaN, ±∞
-    else Float32.copySign 2.0 x * hexf32!"0x1.fffffep127"
+    else CRMath.copySign32 2.0 x * hexf32!"0x1.fffffep127"
   else if ux < 0x7c000000 then -- |x| < 0.125
     if ux ≤ 0x74250bfe then -- |x| ≤ 0x1.250bfep-11
       if ux < 0x66000000 then Float32.fma x x.abs x -- |x| < 0x1p-24
       else if ux == 0x74250bfe then
-        let sgn := Float32.copySign 1.0 x
+        let sgn := CRMath.copySign32 1.0 x
         sgn * hexf32!"0x1.250bfep-11" + sgn * hexf32!"0x1p-36"
       else (x * hexf32!"0x1.555556p-3") * (x * x) + x
     else

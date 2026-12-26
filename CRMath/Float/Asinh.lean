@@ -247,7 +247,7 @@ where
   | 0 => f
   | i + 1 =>
     if db[3 * i]! == x.abs then
-      let sgn := Float.copySign 1.0 x
+      let sgn := CRMath.copySign 1.0 x
       sgn * db[3 * i + 1]! + sgn * db[3 * i + 2]!
     else loop i
 
@@ -408,7 +408,7 @@ where
   let (v1, v2) := fastTwoSum v2 sl
   let (v0, v1) := fastTwoSum v0 v1
   let (v1, v2) := fastTwoSum v1 v2
-  let s2 := Float.copySign 2.0 x
+  let s2 := CRMath.copySign 2.0 x
   let v0 := v0 * s2
   let v1 := Sinh.nudge (v1 * s2) (v2 * s2)
   let t := v1.toBits
@@ -486,7 +486,7 @@ open CRMath CRMath.Asinh in
     let (dx, f, lh, l1lo, l2lo) := logFast (t &&& 0xfffffffffffff)
     let lh := hexf!"0x1.62e42fefa38p-1" * ed + lh
     let ll := ((((hexf!"0x1.ef35793c7673p-45" * ed + l1lo) + l2lo) + al / ah) + f) + dx
-    let sgn := Float.copySign 1.0 x
+    let sgn := CRMath.copySign 1.0 x
     let lh := lh * sgn
     let ll := ll * sgn
     let eps := hexf!"0x1.80df744ce99c7p-63" -- 1.63e-19

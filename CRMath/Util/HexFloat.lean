@@ -1,7 +1,6 @@
 /-
- Copyright (c) 2026 François G. Dorais. All rights reserved.
- Released under Apache 2.0 license as described in the file LICENSE.
- Authors: François G. Dorais
+Copyright (c) 2026 François G. Dorais. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
@@ -15,17 +14,20 @@ C99 hexadecimal notation, and `hexf32!"..."` to `Float32.ofBits n`. A literal th
 representable is an error. This keeps the constants of ported C code readable and checkable
 against the original.
 
+The literals are scoped to the namespace `CRMath`, so that they don't clash with the ones of
+Batteries (`Batteries.Util.HexFloat`, where this file comes from) when both are imported.
+
 Underscores are not allowed, and the exponent is decimal, as in C. A literal without a `p`
 exponent has exponent `0`.
 -/
 
 public meta section
 
-namespace CRMath.HexFloat
+namespace CRMath
 
 /-- Parses C99 hexadecimal float notation into `(negative, mantissa, exponent)` such that the
 value is `± mantissa * 2 ^ exponent`. -/
-def parse (s : String) : Except String (Bool × Nat × Int) := do
+def HexFloat.parse (s : String) : Except String (Bool × Nat × Int) := do
   let cs := s.toList.filter (!·.isWhitespace) |>.map fun c => if c == 'P' then 'p' else c
   let (neg, cs) := match cs with
     | '-' :: cs => (true, cs)
@@ -57,7 +59,7 @@ def parse (s : String) : Except String (Bool × Nat × Int) := do
 
 /-- The bits of the IEEE value `± m * 2 ^ e` in a format with `p` significand bits (including the
 hidden bit) and minimum normal exponent `emin`, provided it is exactly representable. -/
-def toBits (p : Nat) (emin emax : Int) (neg : Bool) (m : Nat) (e : Int) : Except String Nat := do
+def HexFloat.toBits (p : Nat) (emin emax : Int) (neg : Bool) (m : Nat) (e : Int) : Except String Nat := do
   let sign := if neg then 1 else 0
   let ebits := (emax - emin + 2).toNat.log2 + 1 -- exponent field width
   let signBit := sign <<< (p - 1 + ebits)
@@ -83,29 +85,29 @@ def toBits (p : Nat) (emin emax : Int) (neg : Bool) (m : Nat) (e : Int) : Except
     return signBit ||| (m <<< sh.toNat)
 
 /-- The bits of the binary64 value written in C99 hexadecimal notation, if it is exact. -/
-def bits64 (s : String) : Except String UInt64 := do
-  let (neg, m, e) ← parse s
-  return .ofNat (← toBits 53 (-1022) 1023 neg m e)
+def HexFloat.bits64 (s : String) : Except String UInt64 := do
+  let (neg, m, e) ← HexFloat.parse s
+  return .ofNat (← HexFloat.toBits 53 (-1022) 1023 neg m e)
 
 /-- The bits of the binary32 value written in C99 hexadecimal notation, if it is exact. -/
-def bits32 (s : String) : Except String UInt32 := do
-  let (neg, m, e) ← parse s
-  return .ofNat (← toBits 24 (-126) 127 neg m e)
+def HexFloat.bits32 (s : String) : Except String UInt32 := do
+  let (neg, m, e) ← HexFloat.parse s
+  return .ofNat (← HexFloat.toBits 24 (-126) 127 neg m e)
 
 open Lean Elab Term in
 /-- `hexf!"0x1.8p-3"` is the binary64 value written in C99 hexadecimal notation. -/
-elab:max "hexf!" s:str : term => do
-  match bits64 s.getString with
+scoped elab:max "hexf!" s:str : term => do
+  match HexFloat.bits64 s.getString with
   | .ok b => return mkApp (mkConst ``Float.ofBits) (toExpr b)
   | .error msg => throwErrorAt s "hexf!: {msg}"
 
 open Lean Elab Term in
 /-- `hexf32!"0x1.8p-3"` is the binary32 value written in C99 hexadecimal notation. -/
-elab:max "hexf32!" s:str : term => do
-  match bits32 s.getString with
+scoped elab:max "hexf32!" s:str : term => do
+  match HexFloat.bits32 s.getString with
   | .ok b => return mkApp (mkConst ``Float32.ofBits) (toExpr b)
   | .error msg => throwErrorAt s "hexf32!: {msg}"
 
-end CRMath.HexFloat
+end CRMath
 
 end

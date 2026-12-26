@@ -106,7 +106,7 @@ where
   | 0 => f
   | i + 1 =>
     if db[3 * i]! == x.abs then
-      let sgn := Float.copySign 1.0 x
+      let sgn := CRMath.copySign 1.0 x
       sgn * db[3 * i + 1]! + sgn * db[3 * i + 2]!
     else loop i
 
@@ -166,7 +166,7 @@ where
   let (ph, pl) := mulDD rh rl rqh rql
   let (rh, rl) := fastTwoSub 0.5 ph
   let (rh, rl) := fastTwoSum rh (rl - pl)
-  let res := Float.copySign 2.0 x * rh + Float.copySign 2.0 x * rl
+  let res := CRMath.copySign 2.0 x * rh + CRMath.copySign 2.0 x * rl
   if ((rl.toBits + 32) &&& 0xfffffffffffff) < 65 then database x res else res
 
 end CRMath.Tanh
@@ -179,8 +179,8 @@ open CRMath CRMath.Tanh in
   let aix := ax.toBits
   if aix ≥ 0x40330fc1931f09ca then -- |x| ≥ 0x1.30fc1931f09cap+4: tanh x rounds to ±1
     if aix > 0x7ff0000000000000 then x + x -- NaN
-    else if aix == 0x7ff0000000000000 then Float.copySign 1.0 x
-    else Float.copySign 1.0 x - Float.copySign hexf!"0x1p-55" x
+    else if aix == 0x7ff0000000000000 then CRMath.copySign 1.0 x
+    else CRMath.copySign 1.0 x - CRMath.copySign hexf!"0x1p-55" x
   else if aix < 0x3fd0000000000000 then -- |x| < 1/4
     if aix ≤ 0x3e4d12ed0af1a27f then -- |x| ≤ 0x1.d12ed0af1a27fp-27
       if aix == 0 then x else Float.fma x hexf!"-0x1p-55" x
@@ -222,8 +222,8 @@ open CRMath CRMath.Tanh in
       let (ph, pl) := mulDD rh rl rqh rql
       let e := rh * hexf!"0x1.0dp-62"
       let (rh', rl') := fastTwoSub 0.5 ph
-      let rh' := Float.copySign 2.0 x * rh'
-      let rl' := Float.copySign 2.0 x * (rl' - pl)
+      let rh' := CRMath.copySign 2.0 x * rh'
+      let rl' := CRMath.copySign 2.0 x * (rl' - pl)
       let lb := rh' + (rl' - e)
       let ub := rh' + (rl' + e)
       if lb == ub then lb else accurate x ax t th tl
@@ -234,8 +234,8 @@ open CRMath CRMath.Tanh in
       let rh := rh + (p + hexf!"0x1.3p-54" * ax) * rh -- 2 * 0x1.3p-55 * ax
       let e := rh * hexf!"0x1.1p-49"
       let rh := (2.0 * rh) / (1.0 + rh)
-      let one := Float.copySign 1.0 x
-      let rh := Float.copySign rh x
+      let one := CRMath.copySign 1.0 x
+      let rh := CRMath.copySign rh x
       let lb := one - (rh + e)
       let ub := one - (rh - e)
       if lb == ub then lb else accurate x ax t (th * sp) (tl * sp)

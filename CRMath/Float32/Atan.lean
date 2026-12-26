@@ -40,7 +40,7 @@ with `atan (±∞) = ±π/2` (rounded). Port of CORE-MATH's `cr_atanf`. -/
   let ta := ux &&& 0x7fffffff
   if ta ≥ 0x4c700518 then -- |x| ≥ 0x1.e00a3p+25
     if ta > 0x7f800000 then x + x -- NaN
-    else narrow (Float.copySign hexf!"0x1.921fb54442d18p+0" (widen x))
+    else narrow (CRMath.copySign hexf!"0x1.921fb54442d18p+0" (widen x))
   else if e < 127 - 13 then -- |x| < 2^-13
     if e < 127 - 25 then -- |x| < 2^-25
       if ux <<< 1 == 0 then x else Float32.fma (-x) x.abs x
@@ -71,4 +71,4 @@ with `atan (±∞) = ±π/2` (rounded). Port of CORE-MATH's `cr_atanf`. -/
     else
       -- `atan x + atan (1 / x) = sign x * π / 2`
       narrow
-        ((Float.copySign hexf!"0x1.0fdaa22168c23p-7" z - r) + Float.copySign hexf!"0x1.9p0" z)
+        ((CRMath.copySign hexf!"0x1.0fdaa22168c23p-7" z - r) + CRMath.copySign hexf!"0x1.9p0" z)

@@ -90,7 +90,7 @@ The C code works with `u128` products; here the 4-word product is one `Nat`. -/
 
 /-- `copysignf(1, x) * rh + copysignf(1, x) * rl` (`add_sign`). -/
 @[expose, inline] public def addSign (x rh rl : Float32) : Float32 :=
-  let sgn := Float32.copySign 1.0 x
+  let sgn := CRMath.copySign32 1.0 x
   sgn * rh + sgn * rl
 
 /-- Exceptional cases `{|x|, rh, rl}` of `cr_sinf` (`st` of `as_sinf_database`). -/

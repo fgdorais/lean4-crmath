@@ -39,7 +39,7 @@ namespace CRMath.Acosf
       narrow ((Asinf.pi2 - xs) - (xs * x2) * Asinf.poly12 x2 Asinf.c1)
   else
     let z := 1.0 - xs.abs
-    let s := Float.copySign z.sqrt xs
+    let s := CRMath.copySign z.sqrt xs
     let o := if ux >>> 31 == 0 then 0.0 else hexf!"0x1.921fb54442d18p+1"
     narrow (o + s * Asinf.poly12 z Asinf.c2)
 
