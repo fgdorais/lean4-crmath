@@ -1,6 +1,7 @@
 import CRMathTest.Basic
 import CRMathTest.Sin
 import CRMathTest.Tan
+import CRMathTest.Sincos
 import CRMathTest.Asin
 import CRMathTest.Atan
 import CRMathTest.Sinh
@@ -19,6 +20,7 @@ import CRMathTest.Hypot
 Correct rounding to nearest even commutes with negation, so the ports of odd functions must be odd
 and the ports of even functions must be even, bit for bit. These tests check that on the inputs of
 the other test files, which include CORE-MATH's hard-to-round cases. They need no reference values.
+For the same reason, `crSincos` must agree with `crSin` and `crCos`.
 -/
 
 namespace CRMathTest.Symmetry
@@ -86,5 +88,25 @@ def even32 (f : Float32 → Float32) (cases : Array (UInt32 × UInt32)) : Bool :
   let x := Float32.ofBits x; let y := Float32.ofBits y; let h := Float32.crHypot x y
   same32 (Float32.crHypot (-x) y) h && same32 (Float32.crHypot x (-y)) h &&
     same32 (Float32.crHypot y x) h
+
+#guard odd64 (fun x => x.crSincos.1) Sin.cases64
+#guard odd32 (fun x => x.crSincos.1) Sin.cases32
+#guard even64 (fun x => x.crSincos.2) Cos.cases64
+#guard even32 (fun x => x.crSincos.2) Cos.cases32
+
+/-- `crSincos` agrees with `crSin` and `crCos` on `x`. -/
+def sincos64 (x : Float) : Bool :=
+  let (s, c) := x.crSincos
+  same64 s x.crSin && same64 c x.crCos
+
+/-- `crSincos` agrees with `crSin` and `crCos` on `x`. -/
+def sincos32 (x : Float32) : Bool :=
+  let (s, c) := x.crSincos
+  same32 s x.crSin && same32 c x.crCos
+
+#guard (Sin.cases64 ++ Cos.cases64 ++ Tan.cases64).all fun (x, _) => sincos64 (.ofBits x)
+#guard (Sin.cases32 ++ Cos.cases32 ++ Tan.cases32).all fun (x, _) => sincos32 (.ofBits x)
+#guard Sincos.cases64.all fun (x, _) => sincos64 (.ofBits x)
+#guard Sincos.cases32.all fun (x, _) => sincos32 (.ofBits x)
 
 end CRMathTest.Symmetry

@@ -7,12 +7,14 @@ import Batteries.Util.HexFloat
 Compares the ports with reference results. See `scripts/check.sh`.
 
 * `crmath-check vec F FILE`: checks the `Float` function `F` on TestFloat-style lines `x y flags`
-  (hexadecimal bit patterns; a binary function reads `x y z flags`).
+  (hexadecimal bit patterns; a binary function reads `x y z flags`, and `sincos` reads
+  `x sin cos flags`).
 * `crmath-check vec32 F FILE`: the same for `Float32`.
 * `crmath-check bits F`: reads `Float` inputs (one or two hex bit patterns per line) from stdin
-  and prints the results.
+  and prints the results (two per line for `sincos`).
 * `crmath-check hash32 F A B`: prints a hash of the `Float32` results for each block of `2 ^ 20`
   inputs with index in `[A, B)` (4096 blocks in all); `native/hash32.c` prints the same hashes.
+  For `sincos`, both results are hashed.
 * `crmath-check conv A B`: checks the compiled `Float32` ↔ `Float` conversions against their
   logical models near the `Float32` inputs in blocks `[A, B)` (see `hash32`; 4096 blocks in all).
 * `crmath-check bench N [F...]`: times each function (or only the named ones, such as `f32.exp`)
@@ -48,6 +50,12 @@ def unary32 : List (String × (Float32 → Float32)) :=
    ("acos", Float32.crAcos), ("atan", Float32.crAtan), ("sin", Float32.crSin),
    ("cos", Float32.crCos), ("tan", Float32.crTan)]
 
+/-- `Float` functions with a pair of results, by name. -/
+def pair64 : List (String × (Float → Float × Float)) := [("sincos", Float.crSincos)]
+
+/-- `Float32` functions with a pair of results, by name. -/
+def pair32 : List (String × (Float32 → Float32 × Float32)) := [("sincos", Float32.crSincos)]
+
 def hexVal (s : String) : UInt64 :=
   s.foldl (init := 0) fun n c =>
     n * 16 + (if c.isDigit then c.toNat - 48 else c.toLower.toNat - 87).toUInt64
@@ -64,44 +72,58 @@ def find {α} (fs : List (String × α)) (name : String) : IO α :=
   | some f => pure f
   | none => throw <| .userError s!"unknown function {name}"
 
-/-- Checks `f` on the lines of `path`; `f` maps the input fields to the result bits. -/
+/-- Checks `f` on the lines of `path`; `f` maps the `arity` input fields to the bits of its `nres`
+results. -/
 def vecWith (path : String) (arity : Nat) (isNaN : UInt64 → Bool) (w : Nat)
-    (f : List UInt64 → UInt64) : IO UInt32 := do
+    (f : List UInt64 → List UInt64) (nres : Nat := 1) : IO UInt32 := do
   let mut bad := 0
   let mut n := 0
   for line in (← IO.FS.lines path) do
     let fields := (line.splitOn " ").filter (· ≠ "")
-    if fields.length ≤ arity then continue
+    if fields.length < arity + nres then continue
     n := n + 1
     let args := (fields.take arity).map hexVal
-    let e := hexVal fields[arity]!
-    let r := f args
-    unless r == e || (isNaN r && isNaN e) do
+    let es := ((fields.drop arity).take nres).map hexVal
+    let rs := f args
+    unless rs.length == nres && (rs.zip es).all fun (r, e) => r == e || (isNaN r && isNaN e) do
       bad := bad + 1
-      if bad ≤ 20 then IO.println s!"MISMATCH {line}: got {hexN w r}"
+      if bad ≤ 20 then IO.println s!"MISMATCH {line}: got {" ".intercalate (rs.map (hexN w))}"
   IO.println s!"{n} cases, {bad} mismatches"
   return if bad == 0 then 0 else 1
 
-partial def bits (f : List UInt64 → UInt64) : IO UInt32 := do
+partial def bits (f : List UInt64 → List UInt64) : IO UInt32 := do
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
   let rec loop : IO Unit := do
     let line ← stdin.getLine
     if line.isEmpty then return
     let args := ((line.trimAscii.toString.splitOn " ").filter (· ≠ "")).map hexVal
-    stdout.putStrLn (hexN 16 (f args))
+    stdout.putStrLn (" ".intercalate ((f args).map (hexN 16)))
     loop
   loop
   return 0
 
-/-- Hash of the results of `f` on inputs `blk * 2 ^ 20 + i`; NaNs canonicalized. -/
+/-- Adds the result `r` on the input with bits `x` to the hash `h`; NaNs canonicalized. -/
+@[inline] def hashStep (h : UInt64) (x : UInt32) (r : Float32) : UInt64 :=
+  let r := r.toBits
+  let r := if r &&& 0x7fffffff > 0x7f800000 then 0x7fc00000 else r
+  h * (0x100000001b3 : UInt64) + (r.toUInt64 ^^^ (x.toUInt64 <<< 32))
+
+/-- Hash of the results of `f` on inputs `blk * 2 ^ 20 + i`. -/
 def blockHash32 (f : Float32 → Float32) (blk : UInt32) : UInt64 := Id.run do
   let mut h : UInt64 := 0
   for i in [0:1 <<< 20] do
     let x := (blk <<< 20) + i.toUInt32
-    let r := (f (Float32.ofBits x)).toBits
-    let r := if r &&& 0x7fffffff > 0x7f800000 then 0x7fc00000 else r
-    h := h * (0x100000001b3 : UInt64) + (r.toUInt64 ^^^ (x.toUInt64 <<< 32))
+    h := hashStep h x (f (Float32.ofBits x))
+  return h
+
+/-- Hash of both results of `f` on inputs `blk * 2 ^ 20 + i`. -/
+def blockHashPair32 (f : Float32 → Float32 × Float32) (blk : UInt32) : UInt64 := Id.run do
+  let mut h : UInt64 := 0
+  for i in [0:1 <<< 20] do
+    let x := (blk <<< 20) + i.toUInt32
+    let (r, r') := f (Float32.ofBits x)
+    h := hashStep (hashStep h x r) x r'
   return h
 
 /-- One step of the benchmark input generator (shared with `native/bench.c`): a 64-bit LCG. -/
@@ -198,6 +220,7 @@ def bench (n : Nat) (sel : List String) : IO UInt32 := do
   time32 sel "f32.sin" n (-10) 10 Float32.crSin
   time32 sel "f32.cos" n (-10) 10 Float32.crCos
   time32 sel "f32.tan" n (-10) 10 Float32.crTan
+  time32 sel "f32.sincos" n (-10) 10 fun x => let (s, c) := Float32.crSincos x; s + c
   time32₂ sel "f32.hypot" n (-100) 100 (-100) 100 Float32.crHypot
   time32₂ sel "f32.atan2" n (-100) 100 (-100) 100 Float32.crAtan2
   time32₂ sel "f32.pow" n 0.1 10 (-20) 20 Float32.crPow
@@ -222,6 +245,7 @@ def bench (n : Nat) (sel : List String) : IO UInt32 := do
   time64 sel "f64.sin" n (-10) 10 Float.crSin
   time64 sel "f64.cos" n (-10) 10 Float.crCos
   time64 sel "f64.tan" n (-10) 10 Float.crTan
+  time64 sel "f64.sincos" n (-10) 10 fun x => let (s, c) := Float.crSincos x; s + c
   time64₂ sel "f64.hypot" n (-100) 100 (-100) 100 Float.crHypot
   time64₂ sel "f64.atan2" n (-100) 100 (-100) 100 Float.crAtan2
   time64₂ sel "f64.pow" n 0.1 10 (-20) 20 Float.crPow
@@ -258,34 +282,46 @@ def convBlock (blk : UInt32) : IO Nat := do
       if bad ≤ 10 then IO.println s!"MISMATCH narrow {hexN 16 st}"
   return bad
 
+/-- The `Float` function `name` on bit patterns: its number of arguments, its number of results and
+the function. -/
+def onBits64 (name : String) : IO (Nat × Nat × (List UInt64 → List UInt64)) := do
+  if let some f := unary64.lookup name then
+    return (1, 1, fun a => [(f (Float.ofBits a[0]!)).toBits])
+  if let some f := pair64.lookup name then
+    return (1, 2, fun a => let (r, r') := f (Float.ofBits a[0]!); [r.toBits, r'.toBits])
+  let f ← find binary64 name
+  return (2, 1, fun a => [(f (Float.ofBits a[0]!) (Float.ofBits a[1]!)).toBits])
+
+/-- The same as `onBits64` for the `Float32` function `name`. -/
+def onBits32 (name : String) : IO (Nat × Nat × (List UInt64 → List UInt64)) := do
+  let arg (a : List UInt64) (i : Nat) := Float32.ofBits a[i]!.toUInt32
+  let res (r : Float32) := r.toBits.toUInt64
+  if let some f := unary32.lookup name then
+    return (1, 1, fun a => [res (f (arg a 0))])
+  if let some f := pair32.lookup name then
+    return (1, 2, fun a => let (r, r') := f (arg a 0); [res r, res r'])
+  let f ← find binary32 name
+  return (2, 1, fun a => [res (f (arg a 0) (arg a 1))])
+
 def main : List String → IO UInt32
   | ["vec", name, p] => do
-    match unary64.lookup name with
-    | some f => vecWith p 1 isNaN64 16 fun a => (f (Float.ofBits a[0]!)).toBits
-    | none =>
-      let f ← find binary64 name
-      vecWith p 2 isNaN64 16 fun a => (f (Float.ofBits a[0]!) (Float.ofBits a[1]!)).toBits
+    let (arity, nres, f) ← onBits64 name
+    vecWith p arity isNaN64 16 f nres
   | ["vec32", name, p] => do
-    match unary32.lookup name with
-    | some f => vecWith p 1 isNaN32 8 fun a => (f (Float32.ofBits a[0]!.toUInt32)).toBits.toUInt64
-    | none =>
-      let f ← find binary32 name
-      vecWith p 2 isNaN32 8 fun a =>
-        (f (Float32.ofBits a[0]!.toUInt32) (Float32.ofBits a[1]!.toUInt32)).toBits.toUInt64
+    let (arity, nres, f) ← onBits32 name
+    vecWith p arity isNaN32 8 f nres
   | ["bits", name] => do
-    match unary64.lookup name with
-    | some f => bits fun a => (f (Float.ofBits a[0]!)).toBits
-    | none =>
-      let f ← find binary64 name
-      bits fun a => (f (Float.ofBits a[0]!) (Float.ofBits a[1]!)).toBits
+    let (_, _, f) ← onBits64 name
+    bits f
   | ["bits32", name] => do
-    let f ← find binary32 name
-    bits fun a =>
-      (f (Float32.ofBits a[0]!.toUInt32) (Float32.ofBits a[1]!.toUInt32)).toBits.toUInt64
+    let (_, _, f) ← onBits32 name
+    bits f
   | ["hash32", name, a, b] => do
-    let f ← find unary32 name
+    let hash ← match pair32.lookup name with
+      | some f => pure (blockHashPair32 f)
+      | none => blockHash32 <$> find unary32 name
     for blk in [a.toNat!:b.toNat!] do
-      IO.println s!"{blk} {blockHash32 f blk.toUInt32}"
+      IO.println s!"{blk} {hash blk.toUInt32}"
     return 0
   | "bench" :: n :: sel => bench n.toNat! sel
   | ["conv", a, b] => do

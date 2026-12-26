@@ -21,6 +21,7 @@ import CRMathTest.Atan2
 import CRMathTest.Sin
 import CRMathTest.Cos
 import CRMathTest.Tan
+import CRMathTest.Sincos
 import CRMathTest.Pow
 import CRMathTest.Special
 import CRMathTest.Symmetry

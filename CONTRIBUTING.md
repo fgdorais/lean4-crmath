@@ -73,7 +73,8 @@ Then, for each new function `fn`:
 
 1. Add the modules to `CRMath/Float.lean` and `CRMath/Float32.lean`, and a row to the README table.
 2. Add `fn` to the function lists and the benchmark list in `tools/Check.lean`.
-3. Add `fn` to `UNARY` or `BINARY` in `native/Makefile` and to `native/bench.c`.
+3. Add `fn` to `UNARY` or `BINARY` in `native/Makefile` (`PAIR` for a function with two results,
+   like `sincos`) and to `native/bench.c`.
 4. Add `fn` to the function list and to `range_of` in `scripts/check.sh`.
 5. Add `fn` to `scripts/gen_tests.py`, with inputs that take the accurate path, run it to generate
    `CRMathTest/<Fn>.lean`, and import that file in `CRMathTest.lean`.
