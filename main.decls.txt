@@ -137,6 +137,7 @@ CRMath.Cos.cosSinJ
 CRMath.Cos.exceptions
 CRMath.Cos.large
 CRMath.Cos.largeAccurate
+CRMath.Cos.largeAccurate.round
 CRMath.Cos.moderate
 CRMath.Cosf.big
 CRMath.Cosf.database
@@ -449,7 +450,6 @@ CRMath.Powf.polyDD.loop
 CRMath.Powf.tb
 CRMath.Powf.xmax
 CRMath.Sin.C2u
-CRMath.Sin.M
 CRMath.Sin.PC
 CRMath.Sin.PS
 CRMath.Sin.S1u
@@ -461,14 +461,17 @@ CRMath.Sin.evalPC
 CRMath.Sin.evalPS
 CRMath.Sin.large
 CRMath.Sin.largeAccurate
-CRMath.Sin.mhUU
 CRMath.Sin.moderate
 CRMath.Sin.pih
 CRMath.Sin.pil
 CRMath.Sin.reduceLarge
 CRMath.Sin.reduceLargeAcc
+CRMath.Sin.row
+CRMath.Sin.sgn
 CRMath.Sin.sinCosJ
 CRMath.Sin.sinCosK
+CRMath.Sin.size_U1	10902834884369884597
+CRMath.Sin.size_U2	17901618662925606275
 CRMath.Sin.smallAccurate
 CRMath.Sin.u128ToFloat
 CRMath.Sinf.a
@@ -545,7 +548,6 @@ CRMath.TInt.sgn
 CRMath.TInt.toFloat
 CRMath.TInt.zero
 CRMath.Tan.C
-CRMath.Tan.M
 CRMath.Tan.PC
 CRMath.Tan.PCfast
 CRMath.Tan.PS
@@ -567,19 +569,22 @@ CRMath.Tan.fast
 CRMath.Tan.fastDiv
 CRMath.Tan.inv
 CRMath.Tan.magic
+CRMath.Tan.mant
 CRMath.Tan.mul
 CRMath.Tan.mul21
 CRMath.Tan.newton
 CRMath.Tan.normalize
 CRMath.Tan.ofFloat
+CRMath.Tan.ofMant
 CRMath.Tan.one
 CRMath.Tan.reduce
+CRMath.Tan.reduce.reduceTail
 CRMath.Tan.reduce2
 CRMath.Tan.reduceFast
 CRMath.Tan.sMul
 CRMath.Tan.setDD
+CRMath.Tan.setWords
 CRMath.Tan.subnormalize
-CRMath.Tan.tWords
 CRMath.Tan.toFloat
 CRMath.Tan.zero
 CRMath.Tanf.cd
@@ -606,11 +611,44 @@ CRMath.Tanh.zeroCl
 CRMath.Tanhf.cd
 CRMath.Tanhf.cn
 CRMath.Tanhf.poly
+CRMath.U128
+CRMath.U128.add
+CRMath.U128.add64
+CRMath.U128.casesOn
+CRMath.U128.ctorIdx
+CRMath.U128.hi
+CRMath.U128.instAdd
+CRMath.U128.instHShiftLeftUInt64
+CRMath.U128.instHShiftRightUInt64
+CRMath.U128.instSub
+CRMath.U128.lo
+CRMath.U128.lt
+CRMath.U128.mk
+CRMath.U128.mk.inj	17746917027483672073
+CRMath.U128.mk.injEq	5739668458118974509
+CRMath.U128.mk.noConfusion
+CRMath.U128.mk.sizeOf_spec	12672152227385355297
+CRMath.U128.mul64
+CRMath.U128.mulAdd64
+CRMath.U128.mulHigh
+CRMath.U128.mulLow
+CRMath.U128.noConfusion
+CRMath.U128.noConfusionType
+CRMath.U128.ofNat
+CRMath.U128.rec
+CRMath.U128.recOn
+CRMath.U128.shiftLeft
+CRMath.U128.shiftRight
+CRMath.U128.sub
+CRMath.U128.toNat
 CRMath.instInhabitedDInt
 CRMath.instInhabitedDInt.default
 CRMath.instInhabitedTInt
 CRMath.instInhabitedTInt.default
+CRMath.instInhabitedU128
+CRMath.instInhabitedU128.default
 CRMath.log2u32
+CRMath.log2u64
 CRMath.logSpecial32
 CRMath.narrow
 CRMath.widen
@@ -666,6 +704,10 @@ CRMathTest.Tan.cases32
 CRMathTest.Tan.cases64
 CRMathTest.Tanh.cases32
 CRMathTest.Tanh.cases64
+CRMathTest.U128.onPairs
+CRMathTest.U128.some
+CRMathTest.U128.values
+CRMathTest.U128.words
 CRMathTest.check32
 CRMathTest.check32₂
 CRMathTest.check64

@@ -2,9 +2,9 @@
  "schema": 1,
  "repo": "fgdorais/lean4-crmath",
  "branch": "main",
- "sha": "2f5f42fe15a62b238d831f08b1b77b9cb1813d32",
- "run": "https://github.com/fgdorais/lean4-crmath/actions/runs/51780070807",
- "time": "2026-12-25T11:48:15+00:00",
+ "sha": "659a96359993cb2073512b9f73d33c41fa9d8a9d",
+ "run": "https://github.com/fgdorais/lean4-crmath/actions/runs/51902132971",
+ "time": "2026-12-26T05:21:42+00:00",
  "toolchain": "leanprover/lean4:v4.38.0-rc2",
  "packages": [
   {
@@ -70,6 +70,7 @@
   "CRMath.Util.DInt",
   "CRMath.Util.DoubleDouble",
   "CRMath.Util.TInt",
+  "CRMath.Util.U128",
   "CRMathTest",
   "CRMathTest.Acos",
   "CRMathTest.Acosh",
@@ -97,11 +98,12 @@
   "CRMathTest.Special",
   "CRMathTest.Symmetry",
   "CRMathTest.Tan",
-  "CRMathTest.Tanh"
+  "CRMathTest.Tanh",
+  "CRMathTest.U128"
  ],
  "declarations": {
-  "count": 727,
-  "sha256": "c3b15e04d88798f03e5080f1be4e633bfbb50b4ef14d2ded9d49020aa2f54c29",
+  "count": 774,
+  "sha256": "70589a3b7ff2f165e25a9159a3118cd9c8c01171b4c793ad87cfa9a9286bfb30",
   "file": "main.decls.txt"
  }
 }
