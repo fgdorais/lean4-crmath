@@ -13,6 +13,9 @@ Core's `UInt32.log2` compiles to a loop with one iteration per bit, which is far
 
 Both are temporary: leanprover/lean4#17342 makes core's `log2` functions use `clz`. Once it is in
 our toolchain, replace them with `UInt32.log2` and `UInt64.log2`.
+
+This module is internal to CRMath and not part of its API. Its declarations are public only so that
+the kernel can unfold the `cr*` functions, and they may change in any release.
 -/
 
 namespace CRMath
