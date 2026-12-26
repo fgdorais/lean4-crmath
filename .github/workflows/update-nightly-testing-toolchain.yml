@@ -137,6 +137,7 @@ jobs:
 
           echo "$REQUESTED_TOOLCHAIN" > lean-toolchain
           echo "current_toolchain=$CURRENT_TOOLCHAIN" >> "$GITHUB_OUTPUT"
+          echo "green_rev=$GREEN_REV" >> "$GITHUB_OUTPUT"
           echo "updated=true" >> "$GITHUB_OUTPUT"
 
       - name: Install Lean
@@ -151,11 +152,14 @@ jobs:
         if: steps.toolchain.outputs.updated == 'true'
         env:
           CURRENT_TOOLCHAIN: ${{ steps.toolchain.outputs.current_toolchain }}
+          GREEN_REV: ${{ steps.toolchain.outputs.green_rev }}
         run: |
           lake update --keep-toolchain
           # `green` may have moved on since the toolchain was read: take the toolchain of the
-          # revision that lake checked out.
+          # revision that lake checked out. A half-cell doesn't require Batteries, so it keeps the
+          # toolchain of the `green` revision read above.
           BATTERIES_REV=$(jq -r '.packages[] | select(.name == "batteries") | .rev' lake-manifest.json)
+          BATTERIES_REV=${BATTERIES_REV:-$GREEN_REV}
           TOOLCHAIN=$(curl --fail --silent --show-error --location \
             "https://raw.githubusercontent.com/leanprover/downstream-lean4/${BATTERIES_REV}/lean-toolchain" | tr -d '\n')
           if [[ "$TOOLCHAIN" != leanprover/lean4:* ]]; then
