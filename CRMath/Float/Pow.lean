@@ -7,7 +7,9 @@ module
 meta import CRMath.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Util.DoubleDouble
+public import CRMath.Util.Bits
 public import CRMath.Util.DInt
+public import CRMath.Util.U128
 public import CRMath.Float.Tan
 
 /-!
@@ -85,46 +87,42 @@ where
       if C < A then ⟨(0x8000000000000000 : UInt64) ||| (C >>> 1), lo, a.ex + 1, a.sgn⟩
       else ⟨C, lo, a.ex, a.sgn⟩
 
+/-- A product with significand `r`, normalized (the end of `mul_dint` and its variants). -/
+@[expose, inline] public def mulEndD (r : U128) (a b : DInt) : DInt :=
+  let ex := r.hi >>> 63
+  DInt.ofMant (r <<< (1 - ex)) (a.ex + b.ex + ex.toInt64) (a.sgn ^^^ b.sgn)
+
 /-- Truncated product (`mul_dint`). -/
-@[expose] public def mulD (a b : DInt) : DInt :=
-  let m1 := a.hi.toNat * b.lo.toNat
-  let m2 := a.lo.toNat * b.hi.toNat
-  let r := (a.hi.toNat * b.hi.toNat + (m1 >>> 64) + (m2 >>> 64)) % M
-  let ex := r >>> 127
-  DInt.ofMant ((r <<< (1 - ex)) % M) (a.ex + b.ex + Int64.ofNat ex) (a.sgn ^^^ b.sgn)
+@[expose] public def mulD (a b : DInt) : DInt := mulEndD (a.mant.mulHigh b.mant) a b
 
 /-- Truncated product, ignoring the low word of `b` (`mul_dint_21`). -/
 @[expose] public def mul21D (a b : DInt) : DInt :=
-  let r := (a.hi.toNat * b.hi.toNat + ((a.lo.toNat * b.hi.toNat) >>> 64)) % M
-  let ex := r >>> 127
-  DInt.ofMant ((r <<< (1 - ex)) % M) (a.ex + b.ex + Int64.ofNat ex) (a.sgn ^^^ b.sgn)
+  mulEndD ((U128.mul64 a.hi b.hi).add64 (UInt64.mulHi a.lo b.hi)) a b
 
 /-- Product of the high words (`mul_dint_11`). -/
-@[expose] public def mul11D (a b : DInt) : DInt :=
-  let r := a.hi.toNat * b.hi.toNat
-  let ex := r >>> 127
-  DInt.ofMant ((r <<< (1 - ex)) % M) (a.ex + b.ex + Int64.ofNat ex) (a.sgn ^^^ b.sgn)
+@[expose] public def mul11D (a b : DInt) : DInt := mulEndD (U128.mul64 a.hi b.hi) a b
 
 /-- Product with an integer (`mul_dint_int64`). -/
 @[expose] public def mulIntD (a : DInt) (b : Int64) : DInt :=
   if b == 0 then zeroD else
-  let c := (if b < 0 then 0 - b else b).toUInt64.toNat
+  let c := (if b < 0 then 0 - b else b).toUInt64
   let sgn : UInt64 := if b < 0 then (if a.sgn == 0 then 1 else 0) else a.sgn
-  let r := a.hi.toNat * c
-  let m := if r >>> 64 != 0 then ((63 : UInt64) - (r >>> 64).toUInt64.log2).toNat else 64
-  let r := (r <<< m) % M
-  let ex := a.ex + 64 - Int64.ofNat m
-  let l := (((a.lo.toNat * c) <<< (m - 1)) % M) >>> 63
-  let r' := (r + l) % M
-  if r' < l then DInt.ofMant (2 ^ 127 ||| (r' >>> 1)) (ex + 1) sgn
-  else DInt.ofMant r' ex sgn
+  let r := U128.mul64 a.hi c
+  let m := if r.hi != 0 then 63 - log2u64 r.hi else 64
+  let ex := a.ex + 64 - m.toInt64
+  let l := (U128.mul64 a.lo c <<< (m - 1)) >>> (63 : UInt64)
+  let r := (r <<< m) + l
+  if r.lt l then
+    let r := r >>> (1 : UInt64)
+    DInt.ofMant ⟨r.hi ||| 0x8000000000000000, r.lo⟩ (ex + 1) sgn
+  else DInt.ofMant r ex sgn
 
 /-- A nonzero `Float` as a `DInt` (`dint_fromd`). -/
 @[expose] public def ofFloatD (b : Float) : DInt :=
   let u := b.toBits
   let e := (u >>> 52) &&& 0x7ff
   let m := (u &&& 0xfffffffffffff) + (if e != 0 then 0x10000000000000 else 0)
-  let t := 63 - m.log2
+  let t := 63 - log2u64 m
   ⟨m <<< t, 0, e.toInt64 - 0x3ff - (if t > 11 then (t - 12).toInt64 else 0),
     if b < 0.0 then 1 else 0⟩
 
@@ -2546,7 +2544,7 @@ where
 /-! ### First step: double-double arithmetic -/
 
 /-- `exp z` as a double-double (`q_1`). -/
-@[expose] public def q1 (z : Float) : Float × Float :=
+@[expose, inline] public def q1 (z : Float) : Float × Float :=
   let q := Float.fma Q1[4]! z Q1[3]!
   let q := Float.fma q z Q1[2]!
   let h0 := Float.fma q z Q1[1]!
@@ -2556,7 +2554,7 @@ where
   (h, l + l1)
 
 /-- `log (1 + z) - z` as a double-double (`p_1`). -/
-@[expose] public def p1 (z : Float) : Float × Float :=
+@[expose, inline] public def p1 (z : Float) : Float × Float :=
   let wh := z * z
   let wl := Float.fma z z (-wh)
   let t := Float.fma P1[5]! z P1[4]!
@@ -2569,7 +2567,7 @@ where
 
 /-- `log x` as a double-double, for positive finite `x`, and whether a cancellation occurred
 (`log_1`). -/
-@[expose] public def log1 (x : Float) : Float × Float × Bool :=
+@[expose, inline] public def log1 (x : Float) : Float × Float × Bool :=
   let u := x.toBits
   let m := u &&& 0xfffffffffffff
   let e := (u >>> 52) &&& 0x7ff
@@ -2609,7 +2607,7 @@ where
 
 /-- `s * exp (rh + rl)` as a double-double, or NaNs when the result is too close to the
 overflow or underflow thresholds (`exp_1`). -/
-@[expose] public def exp1 (rh rl s : Float) : Float × Float :=
+@[expose, inline] public def exp1 (rh rl s : Float) : Float × Float :=
   if rh.isNaN || rh > hexf!"0x1.62e42e709a95bp+9" then
     if !rh.isNaN && rh > hexf!"0x1.62e4316ea5df9p+9" then
       (hexf!"0x1.fffffffffffffp+1023" * s, hexf!"0x1.fffffffffffffp+1023" * s)

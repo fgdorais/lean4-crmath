@@ -8,7 +8,11 @@ module
 # Bit helpers
 
 Core's `UInt32.log2` compiles to a loop with one iteration per bit, which is far slower than the
-`__builtin_clz` of the C code. `log2u32` computes the same value in five branch-free steps.
+`__builtin_clz` of the C code. `log2u32` computes the same value in five branch-free steps, and
+`log2u64` does the same for `UInt64.log2`.
+
+Both are temporary: leanprover/lean4#17342 makes core's `log2` functions use `clz`. Once it is in
+our toolchain, replace them with `UInt32.log2` and `UInt64.log2`.
 -/
 
 namespace CRMath
@@ -25,5 +29,10 @@ namespace CRMath
   let x := x >>> r4
   let r5 : UInt32 := if x ≥ 2 then 1 else 0
   r1 + r2 + r3 + r4 + r5
+
+/-- `⌊log₂ x⌋` for `x ≠ 0`, and `0` for `x = 0`; the same as `UInt64.log2`, in six steps. -/
+@[expose, inline] public def log2u64 (x : UInt64) : UInt64 :=
+  let r : UInt64 := if x ≥ 0x100000000 then 32 else 0
+  r + (log2u32 (x >>> r).toUInt32).toUInt64
 
 end CRMath

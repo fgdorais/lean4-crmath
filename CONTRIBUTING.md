@@ -20,7 +20,7 @@ change, post an update. Announce work that is not on the list in the same way.
 | `CRMath/Float/<Fn>.lean` | binary64 ports (`Float.crFn`) |
 | `CRMath/Float32/<Fn>.lean` | binary32 ports (`Float32.crFn`) |
 | `CRMath/Float.lean`, `CRMath/Float32.lean` | per-type import modules |
-| `CRMath/Util/` | shared helpers: double-double arithmetic, `Float32` ↔ `Float` conversions, bit helpers, the 128-bit `DInt` and 192-bit `TInt` arithmetic |
+| `CRMath/Util/` | shared helpers: double-double arithmetic, `Float32` ↔ `Float` conversions, bit helpers, 128-bit integers (`U128`), the 128-bit `DInt` and 192-bit `TInt` arithmetic |
 | `CRMathTest/` | sampled tests, special values and symmetries (built by CI) |
 | `tools/Check.lean` | the `crmath-check` executable used by the scripts |
 | `native/` | CORE-MATH's C code (vendored unmodified) and the reference programs built from it |
@@ -50,8 +50,9 @@ The workflows in `.github/workflows` come from the Batteries cell template: leav
 - **Opaque operations.** Use only operations that core models: `+ - * /`, `sqrt`, `fma`, `abs`,
   bit conversions and integer arithmetic. `floor`, `ceil`, `round`, `frExp`, `scaleB` and the libm
   functions are opaque, so use the replacements in `CRMath/Util` (`roundEvenInt` for `roundeven`,
-  `ldexp` for `as_ldexp`, `log2u32` for a 32-bit `clz`). `u128` and wider integers are `Nat` with
-  explicit reduction. `Float32` ports compute in `Float` through `CRMath.widen` and `CRMath.narrow`.
+  `ldexp` for `as_ldexp`, `log2u32` and `log2u64` for `clz`). `u128` is `CRMath.U128`; wider
+  integers are `Nat` with explicit reduction, which is much slower. `Float32` ports compute in
+  `Float` through `CRMath.widen` and `CRMath.narrow`.
 - **Tables.** Write a table as `FloatArray := ⟨#[hexf!"…", …]⟩`, flattened row-major (so `t[i][1]`
   is `t[2*i+1]!`), and integer tables as `Array UInt64`. `scripts/c_table.py` turns a C table into Lean
   entries. Write C's hexadecimal constants with `hexf!`; for a decimal constant, use Python's
@@ -63,7 +64,7 @@ The workflows in `.github/workflows` come from the Batteries cell template: leav
 Lean pitfalls met so far: numeric literals in bit expressions default to `Nat` (write
 `(0x7ff : UInt64)`); `<<<` and `>>>` bind tighter than `*`; `at` is a keyword; `Int64` has no
 `toNat` (use `.toUInt64.toNat`); a helper that returns a pair should be `@[inline]`, or compiled
-code allocates the pair.
+code allocates the pair; `Nat` arithmetic past 63 bits allocates every intermediate result.
 
 ## Adding a function
 

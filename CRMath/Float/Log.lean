@@ -355,7 +355,7 @@ open DoubleDouble
 
 /-- Double-double approximation of `log (2 ^ e * x)`, where `1 ≤ x < 2` has bits `v`
 (`cr_log_fast`). -/
-@[expose] public def fast (e : Int64) (v : UInt64) : Float × Float :=
+@[expose, inline] public def fast (e : Int64) (v : UInt64) : Float × Float :=
   let m := 0x0010000000000000 ||| (v &&& 0x000fffffffffffff)
   -- if x > sqrt(2), we divide it by 2 to avoid cancellation
   let c := m ≥ 0x16a09e667f3bcd
@@ -399,6 +399,17 @@ open DoubleDouble
   let ub := h + (l + eps * r)
   if lb == ub then lb else accurate x
 
+/-- `cr_log` after its special cases: `x` is positive and finite, `v` has the bits of `x`, or of
+`2 ^ 52 x` if `x` is subnormal, and `e` is the exponent of `x`. -/
+@[expose] public def main (x : Float) (v : UInt64) (e : Int64) : Float :=
+  if 0x3feff00000000000 ≤ v && v < 0x3ff0080000000000 then tiny x
+  else
+  let (h, l) := fast e (0x3ff0000000000000 ||| (v &&& 0x000fffffffffffff))
+  let err := hexf!"0x1.b6p-69"
+  let left := h + (l - err)
+  let right := h + (l + err)
+  if left == right then left else accurate x
+
 end CRMath.Log
 
 open CRMath CRMath.Log DoubleDouble in
@@ -407,22 +418,10 @@ negative `x` (`-∞` included). Port of CORE-MATH's `cr_log`. -/
 @[expose] public def Float.crLog (x : Float) : Float :=
   let u := x.toBits
   let e := (u >>> 52).toInt64 - 0x3ff
-  let s : Float ⊕ (UInt64 × Int64) :=
-    if e ≥ 0x400 || e == -0x3ff then -- x ≤ 0, NaN, ±∞ or subnormal
-      if e == 0x400 || (e == 0xc00 && x != Float.ofBits 0xfff0000000000000) then
-        .inl (x + x) -- +∞ or NaN
-      else if x ≤ 0.0 then .inl (if x < 0.0 then 0.0 / 0.0 else 1.0 / -0.0)
-      else
-        let v := (x * hexf!"0x1p52").toBits -- subnormal
-        .inr (v, (v >>> 52).toInt64 - 0x3ff - 52)
-    else .inr (u, e)
-  match s with
-  | .inl y => y
-  | .inr (v, e) =>
-    if 0x3feff00000000000 ≤ v && v < 0x3ff0080000000000 then tiny x
+  if e ≥ 0x400 || e == -0x3ff then -- x ≤ 0, NaN, ±∞ or subnormal
+    if e == 0x400 || (e == 0xc00 && x != Float.ofBits 0xfff0000000000000) then x + x -- +∞ or NaN
+    else if x ≤ 0.0 then (if x < 0.0 then 0.0 / 0.0 else 1.0 / -0.0)
     else
-    let (h, l) := fast e (0x3ff0000000000000 ||| (v &&& 0x000fffffffffffff))
-    let err := hexf!"0x1.b6p-69"
-    let left := h + (l - err)
-    let right := h + (l + err)
-    if left == right then left else accurate x
+      let v := (x * hexf!"0x1p52").toBits -- subnormal
+      main x v ((v >>> 52).toInt64 - 0x3ff - 52)
+  else main x u e
