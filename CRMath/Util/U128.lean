@@ -11,6 +11,12 @@ module
 `@[inline]` and compile to a few machine instructions each, while the same computations on `Nat`
 allocate every intermediate result and reduce modulo `2 ^ 128` with a division.
 `CRMathTest/U128.lean` compares each operation with `Nat`.
+
+A `U128` that is built and used within one compiled function is just two `UInt64` variables. It is
+allocated when it is returned from (or passed to) a function that isn't inlined, stored in a data
+structure, or, in some cases, produced by the branches of an `if`. So helpers that take or return a
+`U128` should be `@[inline]`, and fast paths should be checked for `lean_alloc_ctor` in the
+generated C.
 -/
 
 namespace CRMath
