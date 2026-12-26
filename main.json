@@ -2,9 +2,9 @@
  "schema": 1,
  "repo": "fgdorais/lean4-crmath",
  "branch": "main",
- "sha": "5c171b18345e6fb6ceea8614b9bde28046322645",
- "run": "https://github.com/fgdorais/lean4-crmath/actions/runs/51966905688",
- "time": "2026-12-26T15:19:14+00:00",
+ "sha": "65ca5939ce9884f1d5215b9fe39f8507c8e4efaf",
+ "run": "https://github.com/fgdorais/lean4-crmath/actions/runs/51987791306",
+ "time": "2026-12-26T18:12:58+00:00",
  "toolchain": "leanprover/lean4:v4.38.0-rc2",
  "packages": [
   {
