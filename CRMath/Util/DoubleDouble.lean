@@ -14,6 +14,9 @@ modeled `Float` operations only. Names follow the C helpers they replace (`fastt
 `fastsum`, `muldd`, `mulddd`, `opolydd`, `opolyddd`, `roundeven_finite`, `as_ldexp`). Results are
 returned as `(high, low)` pairs; the helpers are `@[inline]` so that compiled code doesn't
 allocate the pairs.
+
+This module is internal to CRMath and not part of its API. Its declarations are public only so that
+the kernel can unfold the `cr*` functions, and they may change in any release.
 -/
 
 namespace CRMath.DoubleDouble
