@@ -26,17 +26,23 @@ def wc(f, n):
             pass
     return out[::max(1, len(out) // n)][:n]
 
-def ref32(fn, src):
-    """Builds a one-shot binary32 reference program for unary `fn`."""
+def ref32(fn, src, pair=False):
+    """Builds a one-shot binary32 reference program for unary `fn` (`pair`: with two results)."""
     d = tempfile.mkdtemp()
     c = os.path.join(d, 'r.c')
+    if pair:
+        decl, call = 'void %s(float, float *, float *);', 'float y[2];%s(x,y,y+1);'
+    else:
+        decl, call = 'float %s(float);', 'float y[1];y[0]=%s(x);'
     open(c, 'w').write('''#include <stdio.h>
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
-float %s(float);
+%s
 int main(void){char l[64];while(fgets(l,64,stdin)){uint32_t u=strtoul(l,0,16);float x;
-memcpy(&x,&u,4);float y=%s(x);memcpy(&u,&y,4);printf("%%08X\\n",u);}return 0;}''' % (fn, fn))
+memcpy(&x,&u,4);%s
+for(unsigned i=0;i<sizeof y/4;i++){memcpy(&u,y+i,4);printf("%%08X\\n",u);}}return 0;}''' %
+                       (decl % fn, call % fn))
     exe = os.path.join(d, 'r')
     subprocess.run(['cc', '-O2', '-o', exe, c, src, '-lm'], check=True)
     return exe
@@ -645,3 +651,41 @@ example : (Float.{lean} {ex64[0]!r}).toBits = 0x{one64} := by decide +kernel
 end CRMathTest.{ns}
 '''
     open(f'CRMathTest/{ns}.lean', 'w').write(src)
+
+# sincos: the accurate-path and exceptional inputs of `sin` and `cos`
+random.seed('sincos')
+hard = ACCURATE['sin'] + ACCURATE['cos']
+xs = [b64(c[0]) for c in wc('native/core-math/binary64/sincos/sincos.wc', 100)] + hard
+xs += [b64(x) for x in dict.fromkeys(SPECIAL + UNARY['sin'][2] + UNARY['cos'][2])]
+xs += [b64(random.uniform(-10, 10)) for _ in range(60)]
+xs += ['%016X' % random.getrandbits(64) for _ in range(20)]
+xs += ACCURATE_MORE['sin'] + ACCURATE_MORE['cos']
+r = run(['native/ref64-sincos'], '\n'.join(xs) + '\n')
+rows64 = list(zip(xs, r[::2], r[1::2]))
+hard32 = ACCURATE32['sin'] + ACCURATE32['cos']
+xs32 = ['%08X' % random.getrandbits(32) for _ in range(150)]
+xs32 += [b32(x) for x in dict.fromkeys(SPECIAL + UNARY['sin'][3] + UNARY['cos'][3])] + hard32
+r = run([ref32('cr_sincosf', 'native/core-math/binary32/sincos/sincosf.c', pair=True)],
+        '\n'.join(xs32) + '\n')
+rows32 = list(zip(xs32, r[::2], r[1::2]))
+src = HEADER.format(f='crSincos', g='sincos', ns='Sincos')
+src += arr('cases64', rows64, 64, f'{len(rows64)} `Float` cases `(x, sin x, cos x)`.')
+src += arr('cases32', rows32, 32, f'{len(rows32)} `Float32` cases `(x, sin x, cos x)`.')
+src += '''
+#guard checkPair64 Float.crSincos cases64
+#guard checkPair32 Float32.crSincos cases32
+
+-- Kernel reduction, on the fast path and on inputs that take an accurate path or are exceptional.
+'''
+for t, w, rows, sel in [('Float', 64, rows64, [b64(1.0)] + hard),
+                        ('Float32', 32, rows32, [b32(1.0)] + hard32[:1] + ACCURATE32['cos'][:2])]:
+    d = {x: (s, c) for x, s, c in rows}
+    for x in sel:
+        for i in (0, 1):
+            src += f'''example : ({t}.crSincos (.ofBits 0x{x})).{i + 1}.toBits = 0x{d[x][i]} := by
+  decide +kernel
+'''
+src += '''
+end CRMathTest.Sincos
+'''
+open('CRMathTest/Sincos.lean', 'w').write(src)

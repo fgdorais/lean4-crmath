@@ -11,6 +11,7 @@
 DECL(expm1) DECL(log1p) DECL(cbrt) DECL(exp) DECL(exp2) DECL(log) DECL(log2) DECL(log10)
 DECL(sinh) DECL(cosh) DECL(tanh) DECL(asinh) DECL(acosh) DECL(atanh) DECL(asin) DECL(acos)
 DECL(atan) DECL(sin) DECL(cos) DECL(tan)
+void cr_sincosf(float, float *, float *); void cr_sincos(double, double *, double *);
 float cr_hypotf(float, float); double cr_hypot(double, double);
 float cr_atan2f(float, float); double cr_atan2(double, double);
 float cr_powf(float, float); double cr_pow(double, double);
@@ -28,6 +29,9 @@ static double now(void) {
 }
 static float id32(float x) { return x; }
 static double id64(double x) { return x; }
+/* cr_sincos has two results, which the benchmark adds up. */
+static float sincos32(float x) { float s, c; cr_sincosf(x, &s, &c); return s + c; }
+static double sincos64(double x) { double s, c; cr_sincos(x, &s, &c); return s + c; }
 
 static long N;
 static int nsel;
@@ -69,7 +73,7 @@ static int selected(const char *name) {
   T("asinh", -1000, 1000, cr_asinh##U) T("acosh", 1, 1000, cr_acosh##U) \
   T("atanh", -0.99, 0.99, cr_atanh##U) T("asin", -1, 1, cr_asin##U) T("acos", -1, 1, cr_acos##U) \
   T("atan", -100, 100, cr_atan##U) T("sin", -10, 10, cr_sin##U) T("cos", -10, 10, cr_cos##U) \
-  T("tan", -10, 10, cr_tan##U)
+  T("tan", -10, 10, cr_tan##U) T("sincos", -10, 10, sincos##S)
 
 int main(int argc, char **argv) {
   if (argc < 2) { fprintf(stderr, "usage: bench N [NAME...]\n"); return 2; }

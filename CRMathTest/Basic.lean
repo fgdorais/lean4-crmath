@@ -32,4 +32,17 @@ def check32₂ (f : Float32 → Float32 → Float32) (cases : Array (UInt32 × U
     let r := f (Float32.ofBits x) (Float32.ofBits y)
     r.toBits == z || (r.isNaN && (Float32.ofBits z).isNaN)
 
+/-- `true` if `f` maps each `x` to the pair `(y, z)`, for `(x, y, z)` in `cases` (bit patterns; NaNs
+match any NaN). -/
+def checkPair64 (f : Float → Float × Float) (cases : Array (UInt64 × UInt64 × UInt64)) : Bool :=
+  check64 (fun x => (f x).1) (cases.map fun (x, y, _) => (x, y)) &&
+    check64 (fun x => (f x).2) (cases.map fun (x, _, z) => (x, z))
+
+/-- `true` if `f` maps each `x` to the pair `(y, z)`, for `(x, y, z)` in `cases` (bit patterns; NaNs
+match any NaN). -/
+def checkPair32 (f : Float32 → Float32 × Float32) (cases : Array (UInt32 × UInt32 × UInt32)) :
+    Bool :=
+  check32 (fun x => (f x).1) (cases.map fun (x, y, _) => (x, y)) &&
+    check32 (fun x => (f x).2) (cases.map fun (x, _, z) => (x, z))
+
 end CRMathTest

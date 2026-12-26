@@ -30,11 +30,12 @@ specially in C (`hypot ±∞ sNaN` is NaN there) sees a quiet NaN here.
 | `crAsin`, `crAcos`, `crAtan` | ✓ | ✓ |
 | `crAtan2` | ✓ | ✓ |
 | `crSin`, `crCos`, `crTan` | ✓ | ✓ |
+| `crSincos` | ✓ | ✓ |
 | `crPow` | ✓ | ✓ |
 
-These are the 20 functions that core has for each type, plus `crExpm1`, `crLog1p` and `crHypot`: 46
-of CORE-MATH's 83 `binary32` and `binary64` functions. Ports of the others (`exp10`, `exp2m1`,
-`log2p1`, `sinpi`, `erf`, `lgamma`, `tgamma`, `rsqrt` and so on) are listed in
+These are the 20 functions that core has for each type, plus `crExpm1`, `crLog1p`, `crHypot` and
+`crSincos`: 48 of CORE-MATH's 83 `binary32` and `binary64` functions. Ports of the others (`exp10`,
+`exp2m1`, `log2p1`, `sinpi`, `erf`, `lgamma`, `tgamma`, `rsqrt` and so on) are listed in
 [issue #16](https://github.com/fgdorais/lean4-crmath/issues/16).
 
 The library depends only on Lean itself. It is a
@@ -68,7 +69,8 @@ example : (Float.crExpm1 1.0).toBits = 0x3FFB7E151628AED3 := by decide +kernel
 
 The API is the `Float.cr*` and `Float32.cr*` functions listed above. Their arguments follow the C
 functions: `crAtan2 y x` is the argument of `x + i y`, `crPow x y` is `x ^ y`, and the trigonometric
-functions work in radians.
+functions work in radians. `crSincos x` is the pair `(x.crSin, x.crCos)`, which it computes faster
+than two separate calls.
 
 Special values (infinities, signed zeros, NaN, and arguments outside the domain) are those of C99
 Annex F, as in CORE-MATH: for example `crLog` is `-∞` at `±0` and NaN on negative numbers, and
@@ -83,8 +85,7 @@ unfold the functions, and they may change in any release.
 `crmath-check bench N` times each function on `N` pseudo-random inputs, and `native/bench.c`
 (`make -C native bench`) times CORE-MATH's C code on the same inputs. `scripts/bench.sh` runs both
 and writes [BENCHMARKS.md](BENCHMARKS.md). On an x86-64 cloud machine, the `Float32` functions take
-1.3 to 2.7 times as long as the C code and the `Float` functions mostly 1.5 to 4 times as long;
-`Float` `sin`, `cos` and `tan` are slower.
+1.3 to 2.6 times as long as the C code and the `Float` functions 1.1 to 3.5 times as long.
 
 The `Float32` functions compute in `Float`. The conversions `CRMath.widen` and `CRMath.narrow` have
 the bit-level conversions `CRMath.widenModel` and `CRMath.narrowModel` as logical models, which

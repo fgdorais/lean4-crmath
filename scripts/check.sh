@@ -13,7 +13,7 @@ set -euo pipefail
 JOBS=${JOBS:-$(nproc)}
 FUNCS=("$@")
 [ ${#FUNCS[@]} -eq 0 ] && FUNCS=(expm1 log1p hypot exp exp2 log log2 log10 cbrt
-  sinh cosh tanh asinh acosh atanh asin acos atan atan2 sin cos tan pow)
+  sinh cosh tanh asinh acosh atanh asin acos atan atan2 sin cos tan sincos pow)
 lake build crmath-check
 make -s -C native
 CHECK=.lake/build/bin/crmath-check
@@ -33,20 +33,22 @@ cat "$TMP"/conv.*
 [ $fail = 0 ] || { echo "conversion MISMATCH"; exit 1; }
 fi
 
-# compare W INPUTS C_OUT LEAN_OUT: mismatches other than NaN against NaN
+# compare W INPUTS C_OUT LEAN_OUT [K]: mismatches other than NaN against NaN, for K results per line
 compare() {
   paste -d' ' "$2" "$3" "$4" | python3 -c '
 import sys
-w = int(sys.argv[1]); mask = (1 << (w - 1)) - 1; inf = 0x7ff << 52 if w == 64 else 0xff << 23
+w = int(sys.argv[1]); k = int(sys.argv[2])
+mask = (1 << (w - 1)) - 1; inf = 0x7ff << 52 if w == 64 else 0xff << 23
 n = bad = 0
 for line in sys.stdin:
-    *x, c, l = line.split(); n += 1
-    c, l = int(c, 16), int(l, 16)
-    if c != l and not ((c & mask) > inf and (l & mask) > inf):
+    f = line.split(); n += 1
+    x, r = f[:-2*k], [int(t, 16) for t in f[-2*k:]]
+    cs, ls = r[:k], r[k:]
+    if any(c != l and not ((c & mask) > inf and (l & mask) > inf) for c, l in zip(cs, ls)):
         bad += 1
-        if bad <= 10: print("MISMATCH", *x, "C:", "%X" % c, "Lean:", "%X" % l)
+        if bad <= 10: print("MISMATCH", *x, "C:", *map("%X".__mod__, cs), "Lean:", *map("%X".__mod__, ls))
 print(f"{n} inputs, {bad} mismatches")
-sys.exit(bad > 0)' "$1"
+sys.exit(bad > 0)' "$1" "${5:-1}"
 }
 
 range_of() {
@@ -78,7 +80,8 @@ for f in "${FUNCS[@]}"; do
     python3 scripts/gen_inputs64.py native/core-math/binary64/$f/$f.wc $(range_of $f) > "$TMP/in"
     native/ref64-$f < "$TMP/in" > "$TMP/c"
     $CHECK bits $f < "$TMP/in" > "$TMP/l"
-    compare 64 "$TMP/in" "$TMP/c" "$TMP/l"
+    k=1; [ "$f" = sincos ] && k=2 # number of results
+    compare 64 "$TMP/in" "$TMP/c" "$TMP/l" $k
     echo "Float32: all 2^32 inputs ($JOBS jobs)"
     per=$(( (4096 + JOBS - 1) / JOBS ))
     for ((k = 0; k < JOBS; k++)); do
