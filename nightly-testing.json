@@ -2,9 +2,9 @@
  "schema": 1,
  "repo": "fgdorais/lean4-crmath",
  "branch": "nightly-testing",
- "sha": "4a9cf2136d48b1a7da5a82020752312897c60c1f",
- "run": "https://github.com/fgdorais/lean4-crmath/actions/runs/51903186246",
- "time": "2026-12-26T05:31:54+00:00",
+ "sha": "a4d4f78d3ce07169a32aabc0ba65f20909d25f21",
+ "run": "https://github.com/fgdorais/lean4-crmath/actions/runs/51907846125",
+ "time": "2026-12-26T06:16:27+00:00",
  "toolchain": "leanprover/lean4:nightly-2026-12-25",
  "packages": [
   {
@@ -38,6 +38,7 @@
   "CRMath.Float.Log2",
   "CRMath.Float.Pow",
   "CRMath.Float.Sin",
+  "CRMath.Float.Sincos",
   "CRMath.Float.Sinh",
   "CRMath.Float.Tan",
   "CRMath.Float.Tanh",
@@ -62,6 +63,7 @@
   "CRMath.Float32.Log2",
   "CRMath.Float32.Pow",
   "CRMath.Float32.Sin",
+  "CRMath.Float32.Sincos",
   "CRMath.Float32.Sinh",
   "CRMath.Float32.Tan",
   "CRMath.Float32.Tanh",
@@ -94,6 +96,7 @@
   "CRMathTest.Log2",
   "CRMathTest.Pow",
   "CRMathTest.Sin",
+  "CRMathTest.Sincos",
   "CRMathTest.Sinh",
   "CRMathTest.Special",
   "CRMathTest.Symmetry",
@@ -102,8 +105,8 @@
   "CRMathTest.U128"
  ],
  "declarations": {
-  "count": 776,
-  "sha256": "2ec56a4c9c7c0cd9e68dd946bfd33fe600eb3efc64eedfd9a7765a2cf367890e",
+  "count": 792,
+  "sha256": "9e1f61e1c70a48feba94ce21ffcf5dd7dee78d2ef9bddf6f7f6406a81fcd3eee",
   "file": "nightly-testing.decls.txt"
  }
 }
