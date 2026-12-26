@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import Batteries.Util.HexFloat
+meta import CRMath.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Util.DoubleDouble
 
@@ -173,4 +173,4 @@ open CRMath CRMath.Asinhf DoubleDouble in
   else
     let xd := xs.abs
     let x2 := xd * xd
-    narrow (Float.copySign (logPart (xd + (x2 + 1.0).sqrt)) xs)
+    narrow (CRMath.copySign (logPart (xd + (x2 + 1.0).sqrt)) xs)

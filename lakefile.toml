@@ -10,8 +10,3 @@ name = "CRMathTest"
 [[lean_exe]]
 name = "crmath-check"
 root = "tools.Check"
-
-[[require]]
-name = "batteries"
-git = "https://github.com/leanprover-community/batteries"
-rev = "main"

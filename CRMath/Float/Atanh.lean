@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import Batteries.Util.HexFloat
+meta import CRMath.Util.HexFloat
 public import CRMath.Float.Asinh
 
 /-!
@@ -145,7 +145,7 @@ where
   | 0 => f
   | i + 1 =>
     if db[3 * i]! == x.abs then
-      let sgn := Float.copySign 1.0 x
+      let sgn := CRMath.copySign 1.0 x
       sgn * db[3 * i + 1]! + sgn * db[3 * i + 2]!
     else loop i
 
@@ -193,7 +193,7 @@ where
   let er := (t + 1) &&& (0xfffffffffffff : UInt64)
   let b0 : UInt64 := v0.toBits
   let de := ((b0 >>> 52) &&& (0x7ff : UInt64)) - ((t >>> 52) &&& (0x7ff : UInt64))
-  let sgn := Float.copySign 1.0 x
+  let sgn := CRMath.copySign 1.0 x
   let res := v0 * sgn + Float.ofBits t * sgn
   if de > 104 || er < 3 then database x res else res
 
@@ -206,7 +206,7 @@ open CRMath CRMath.Atanh in
   let ax := x.abs
   let aix := ax.toBits
   if aix ≥ 0x3ff0000000000000 then -- |x| ≥ 1
-    if aix == 0x3ff0000000000000 then Float.copySign 1.0 x / 0.0
+    if aix == 0x3ff0000000000000 then CRMath.copySign 1.0 x / 0.0
     else if aix > 0x7ff0000000000000 then x + x -- NaN
     else (-1.0 : Float).sqrt
   else if aix < 0x3fd0000000000000 then -- |x| < 1/4
@@ -256,7 +256,7 @@ open CRMath CRMath.Atanh in
     let ll := ll + (((hexf!"-0x1.0ca86c3898dp-50" * ed + (l1[2 * i1]! + l2[2 * i2]!)) + dxl) +
       (0.5 * tl) / th)
     let ll := ll + f
-    let sgn := Float.copySign 1.0 x
+    let sgn := CRMath.copySign 1.0 x
     let lh := lh * sgn
     let ll := ll * sgn
     let eps := hexf!"0x1.6f83716782967p-75" + dx2 * hexf!"0x1p-49" -- 38e-24 + dx2 * 2^-49
