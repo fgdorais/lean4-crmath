@@ -7,8 +7,11 @@ CM = core-math
 UNARY = expm1 log1p exp exp2 log log2 log10 cbrt sinh cosh tanh asinh acosh atanh asin acos atan \
   sin cos tan
 BINARY = hypot atan2 pow
+# one argument, two results
+PAIR = sincos
 
-all: $(UNARY:%=ref64-%) $(UNARY:%=hash32-%) $(BINARY:%=ref64-%) $(BINARY:%=ref32-%)
+all: $(UNARY:%=ref64-%) $(UNARY:%=hash32-%) $(BINARY:%=ref64-%) $(BINARY:%=ref32-%) \
+  $(PAIR:%=ref64-%) $(PAIR:%=hash32-%)
 
 ref64-%: ref64.c $(CM)/binary64/%/*.c
 	$(CC) $(CFLAGS) -DFN=cr_$* -o $@ ref64.c $(CM)/binary64/$*/$*.c -lm
@@ -23,6 +26,12 @@ ref64-pow: ref64.c $(CM)/binary64/pow/pow.c $(CM)/binary64/pow/pow.h $(CM)/binar
 	  $(CM)/binary64/pow/qint.h
 	$(CC) $(CFLAGS) -DFN=cr_pow -DBINARY -o $@ ref64.c $(CM)/binary64/pow/pow.c -lm
 
+ref64-sincos: ref64.c $(CM)/binary64/sincos/sincos.c
+	$(CC) $(CFLAGS) -DFN=cr_sincos -DPAIR -o $@ ref64.c $(CM)/binary64/sincos/sincos.c -lm
+
+hash32-sincos: hash32.c $(CM)/binary32/sincos/sincosf.c
+	$(CC) $(CFLAGS) -DFN=cr_sincosf -DPAIR -o $@ hash32.c $(CM)/binary32/sincos/sincosf.c -lm
+
 ref32-%: ref32_2.c $(CM)/binary32/%/*.c
 	$(CC) $(CFLAGS) -DFN=cr_$*f -o $@ ref32_2.c $(CM)/binary32/$*/$*f.c -lm
 
@@ -30,7 +39,7 @@ hash32-%: hash32.c $(CM)/binary32/%/*.c
 	$(CC) $(CFLAGS) -DFN=cr_$*f -o $@ hash32.c $(CM)/binary32/$*/$*f.c -lm
 
 # Timing twin of `crmath-check bench` (not built by `all`): `make bench && ./bench 10000000`.
-BENCH_SRC = $(foreach f,$(UNARY) $(BINARY),$(CM)/binary32/$(f)/$(f)f.c $(CM)/binary64/$(f)/$(f).c)
+BENCH_SRC = $(foreach f,$(UNARY) $(BINARY) $(PAIR),$(CM)/binary32/$(f)/$(f)f.c $(CM)/binary64/$(f)/$(f).c)
 
 bench: bench.c $(BENCH_SRC)
 	mkdir -p bench.o.d

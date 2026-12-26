@@ -24,6 +24,7 @@ public import CRMath.Float.Log1p
 public import CRMath.Float.Log2
 public import CRMath.Float.Pow
 public import CRMath.Float.Sin
+public import CRMath.Float.Sincos
 public import CRMath.Float.Sinh
 public import CRMath.Float.Tan
 public import CRMath.Float.Tanh
