@@ -2,9 +2,9 @@
  "schema": 1,
  "repo": "fgdorais/lean4-crmath",
  "branch": "main",
- "sha": "659a96359993cb2073512b9f73d33c41fa9d8a9d",
- "run": "https://github.com/fgdorais/lean4-crmath/actions/runs/51902132971",
- "time": "2026-12-26T05:21:42+00:00",
+ "sha": "a40440a364e5e1dd7e28c9cf33c594aeee4e113a",
+ "run": "https://github.com/fgdorais/lean4-crmath/actions/runs/51903056147",
+ "time": "2026-12-26T05:30:16+00:00",
  "toolchain": "leanprover/lean4:v4.38.0-rc2",
  "packages": [
   {
@@ -102,8 +102,8 @@
   "CRMathTest.U128"
  ],
  "declarations": {
-  "count": 774,
-  "sha256": "70589a3b7ff2f165e25a9159a3118cd9c8c01171b4c793ad87cfa9a9286bfb30",
+  "count": 776,
+  "sha256": "2ec56a4c9c7c0cd9e68dd946bfd33fe600eb3efc64eedfd9a7765a2cf367890e",
   "file": "main.decls.txt"
  }
 }

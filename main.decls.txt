@@ -155,6 +155,7 @@ CRMath.Coshf.cp
 CRMath.DInt
 CRMath.DInt.add
 CRMath.DInt.addAux
+CRMath.DInt.addAux.finish
 CRMath.DInt.casesOn
 CRMath.DInt.cmpAbs
 CRMath.DInt.ctorIdx
@@ -262,12 +263,14 @@ CRMath.Log.c
 CRMath.Log.fast
 CRMath.Log.inverse
 CRMath.Log.logInv
+CRMath.Log.main
 CRMath.Log.p
 CRMath.Log.tiny
 CRMath.Log10.accurate
 CRMath.Log10.fast
 CRMath.Log10.inverse
 CRMath.Log10.logInv
+CRMath.Log10.main
 CRMath.Log10.p
 CRMath.Log10.pow10
 CRMath.Log10f.b
@@ -406,6 +409,7 @@ CRMath.Pow.mul31Q
 CRMath.Pow.mul33Q
 CRMath.Pow.mul41Q
 CRMath.Pow.mulD
+CRMath.Pow.mulEndD
 CRMath.Pow.mulFin
 CRMath.Pow.mulIntD
 CRMath.Pow.mulIntQ
@@ -569,13 +573,11 @@ CRMath.Tan.fast
 CRMath.Tan.fastDiv
 CRMath.Tan.inv
 CRMath.Tan.magic
-CRMath.Tan.mant
 CRMath.Tan.mul
 CRMath.Tan.mul21
 CRMath.Tan.newton
 CRMath.Tan.normalize
 CRMath.Tan.ofFloat
-CRMath.Tan.ofMant
 CRMath.Tan.one
 CRMath.Tan.reduce
 CRMath.Tan.reduce.reduceTail
