@@ -17,6 +17,9 @@ Port of CORE-MATH's `dint.h` (`src/binary64/log/dint.h` and `src/binary64/log10/
 A `DInt` with fields `(hi, lo, ex, sgn)` stands for
 `(-1) ^ sgn * (hi + lo / 2 ^ 64) * 2 ^ (ex - 63)`.
 The C type `u128` is `CRMath.U128`.
+
+This module is internal to CRMath and not part of its API. Its declarations are public only so that
+the kernel can unfold the `cr*` functions, and they may change in any release.
 -/
 
 namespace CRMath

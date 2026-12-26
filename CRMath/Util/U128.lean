@@ -17,6 +17,9 @@ allocated when it is returned from (or passed to) a function that isn't inlined,
 structure, or, in some cases, produced by the branches of an `if`. So helpers that take or return a
 `U128` should be `@[inline]`, and fast paths should be checked for `lean_alloc_ctor` in the
 generated C.
+
+This module is internal to CRMath and not part of its API. Its declarations are public only so that
+the kernel can unfold the `cr*` functions, and they may change in any release.
 -/
 
 namespace CRMath
