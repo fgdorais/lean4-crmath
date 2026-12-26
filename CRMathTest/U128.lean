@@ -26,7 +26,7 @@ def some : List U128 := values.zipIdx.filterMap fun (a, i) => if i % 4 == 0 then
 def onPairs (f : U128 → U128 → Bool) : Bool := some.all fun a => some.all fun b => f a b
 
 example : words.all (fun a => words.all fun b =>
-    (mulHi a b).toNat == a.toNat * b.toNat / 2 ^ 64 &&
+    (UInt64.mulHi a b).toNat == a.toNat * b.toNat / 2 ^ 64 &&
     (U128.mul64 a b).toNat == a.toNat * b.toNat) := by
   decide +kernel
 

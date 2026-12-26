@@ -8,6 +8,7 @@ meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Util.DoubleDouble
 public import CRMath.Util.DInt
+public import CRMath.Util.Bits
 public import CRMath.Util.U128
 
 /-!
@@ -92,7 +93,7 @@ namespace CRMath.Tan
 
 /-- Truncated product of two `DInt`s, ignoring the low part of `b` (`mul_dint_21`). -/
 @[expose] public def mul21 (a b : DInt) : DInt :=
-  let r := (U128.mul64 a.hi b.hi).add64 (mulHi a.lo b.hi)
+  let r := (U128.mul64 a.hi b.hi).add64 (UInt64.mulHi a.lo b.hi)
   let ex := r.hi >>> 63
   ofMant (r <<< (1 - ex)) (a.ex + b.ex + ex.toInt64 - 1) (a.sgn ^^^ b.sgn)
 
@@ -1075,7 +1076,7 @@ for `0 ≤ i < 256` (`SC`). -/
     let f := (e - 64 * Int64.ofNat i).toUInt64 -- `2 ≤ f ≤ 127`
     -- the product of `h` and `T[i], …, T[i + 3]` has the 64-bit words
     -- `P3.hi, P3.lo, P2.lo, P1.lo, P0.lo`, from high to low
-    let P0 := U128.mulAdd64 h T[i + 3]! (if f > 64 then mulHi h T[i + 4]! else 0)
+    let P0 := U128.mulAdd64 h T[i + 3]! (if f > 64 then UInt64.mulHi h T[i + 4]! else 0)
     let P1 := U128.mulAdd64 h T[i + 2]! P0.hi
     let P2 := U128.mulAdd64 h T[i + 1]! P1.hi
     let P3 := U128.mulAdd64 h T[i]! P2.hi
@@ -1199,13 +1200,13 @@ where
       let e := (u >>> 52) &&& 0x7ff
       let m := (1 : UInt64) <<< 52 ||| (u &&& 0xfffffffffffff)
       if e ≤ 1074 then
-        let P0 := U128.mulAdd64 m T[1]! (mulHi m T[2]!)
+        let P0 := U128.mulAdd64 m T[1]! (UInt64.mulHi m T[2]!)
         let P1 := U128.mulAdd64 m T[0]! P0.hi
         setWords P1.hi P1.lo P0.lo (1075 - e)
       else
         let i := (e + 63 - 1138) >>> 6
         let n := i.toNat
-        let P0 := U128.mulAdd64 m T[n + 2]! (mulHi m T[n + 3]!)
+        let P0 := U128.mulAdd64 m T[n + 2]! (UInt64.mulHi m T[n + 3]!)
         let P1 := U128.mulAdd64 m T[n + 1]! P0.hi
         let P2 := U128.mulAdd64 m T[n]! P1.hi
         setWords P2.lo P1.lo P0.lo (1139 + 64 * i - e)

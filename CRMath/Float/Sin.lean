@@ -7,6 +7,7 @@ module
 meta import Batteries.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Util.DoubleDouble
+public import CRMath.Util.Bits
 public import CRMath.Util.U128
 import all Init.Data.FloatArray.Basic
 
@@ -545,7 +546,7 @@ public theorem size_U2 : U2.size = 512 := by decide +kernel
   let W0 := if f == 0 then V0 else (V0 <<< f) ||| (V1 >>> (64 - f))
   let W1 := if f == 0 then V1 else (V1 <<< f) ||| (V2 >>> (64 - f))
   let W2 := if f == 0 then V2 else (V2 <<< f) ||| (V3 >>> (64 - f))
-  let u := (U128.mulLow ⟨W0, W1⟩ m).add64 (mulHi m W2)
+  let u := (U128.mulLow ⟨W0, W1⟩ m).add64 (UInt64.mulHi m W2)
   let k := u.hi >>> (64 - 13)
   let u : U128 := ⟨u.hi &&& 0x7ffffffffffff, u.lo⟩
   if u.hi >>> 50 != 0 then ((k + 1) &&& 0x1fff, ⟨(1 : UInt64) <<< 51, 0⟩ - u, true)

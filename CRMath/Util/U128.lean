@@ -4,31 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CRMath.Util.Bits
-
 /-!
 # 128-bit unsigned integers
 
 `U128` is C's `u128`, as a pair of `UInt64`s. All operations wrap around modulo `2 ^ 128`. They are
 `@[inline]` and compile to a few machine instructions each, while the same computations on `Nat`
 allocate every intermediate result and reduce modulo `2 ^ 128` with a division.
-
-Core has no operation for the high half of a product of two `UInt64`s, so `mulHi` splits its
-arguments into 32-bit halves. `CRMathTest/U128.lean` compares each operation with `Nat`.
+`CRMathTest/U128.lean` compares each operation with `Nat`.
 -/
 
 namespace CRMath
-
-/-- The high 64 bits of the 128-bit product `a * b`. -/
-@[expose, inline] public def mulHi (a b : UInt64) : UInt64 :=
-  let a0 := a &&& 0xffffffff
-  let a1 := a >>> 32
-  let b0 := b &&& 0xffffffff
-  let b1 := b >>> 32
-  let p01 := a0 * b1
-  let p10 := a1 * b0
-  let mid := ((a0 * b0) >>> 32) + (p01 &&& 0xffffffff) + (p10 &&& 0xffffffff)
-  a1 * b1 + (p01 >>> 32) + (p10 >>> 32) + (mid >>> 32)
 
 /-- The 128-bit unsigned integer `hi * 2 ^ 64 + lo` (`u128`). -/
 public structure U128 where
@@ -80,19 +65,19 @@ public instance : HShiftLeft U128 UInt64 U128 := ⟨shiftLeft⟩
 public instance : HShiftRight U128 UInt64 U128 := ⟨shiftRight⟩
 
 /-- The product of two `UInt64`s, which is exact. -/
-@[expose, inline] public def mul64 (a b : UInt64) : U128 := ⟨mulHi a b, a * b⟩
+@[expose, inline] public def mul64 (a b : UInt64) : U128 := ⟨UInt64.mulHi a b, a * b⟩
 
 /-- `a * b + c`, which doesn't overflow. -/
 @[expose, inline] public def mulAdd64 (a b c : UInt64) : U128 := add64 (mul64 a b) c
 
 /-- `a * b` for a 64-bit `b`. -/
 @[expose, inline] public def mulLow (a : U128) (b : UInt64) : U128 :=
-  ⟨mulHi a.lo b + a.hi * b, a.lo * b⟩
+  ⟨UInt64.mulHi a.lo b + a.hi * b, a.lo * b⟩
 
 /-- `⌊a * b / 2 ^ 128⌋`, up to the dropped `a.lo * b.lo` (`mhUU`): `a.hi * b.hi` plus the high
 halves of the products `a.hi * b.lo` and `a.lo * b.hi`. -/
 @[expose, inline] public def mulHigh (a b : U128) : U128 :=
-  add64 (add64 (mul64 a.hi b.hi) (mulHi a.hi b.lo)) (mulHi a.lo b.hi)
+  add64 (add64 (mul64 a.hi b.hi) (UInt64.mulHi a.hi b.lo)) (UInt64.mulHi a.lo b.hi)
 
 end U128
 
