@@ -1,5 +1,5 @@
 import CRMath
-import Batteries.Util.HexFloat
+import CRMath.Util.HexFloat
 
 /-!
 # `crmath-check`
@@ -20,6 +20,8 @@ Compares the ports with reference results. See `scripts/check.sh`.
 * `crmath-check bench N [F...]`: times each function (or only the named ones, such as `f32.exp`)
   on `N` pseudo-random inputs and prints `F ns/call checksum`; `native/bench.c` does the same in C.
 -/
+
+open scoped CRMath -- for `hexf!`
 
 /-- Unary `Float` functions by name. -/
 def unary64 : List (String × (Float → Float)) :=
@@ -252,7 +254,7 @@ def bench (n : Nat) (sel : List String) : IO UInt32 := do
   return 0
 
 /-- Checks that `CRMath.widen` and `CRMath.narrow`, which compile to C casts, agree with their
-logical models `Float32.toFloatExact` and `Float.toFloat32RN` (run bit by bit), on the `Float32`
+logical models `CRMath.widenModel` and `CRMath.narrowModel` (run bit by bit), on the `Float32`
 inputs with index in block `blk` (`2 ^ 20` inputs): `widen` on each input `x`; `narrow` on `x`, on
 the midpoint above it (a tie for normal `x`) and on the two `Float`s next to that midpoint; and
 `narrow` on `2 ^ 12` random `Float` bit patterns. Returns the number of mismatches; NaNs compare equal. -/
@@ -264,20 +266,20 @@ def convBlock (blk : UInt32) : IO Nat := do
     let x := (blk <<< 20) + i.toUInt32
     let f := Float32.ofBits x
     let w := CRMath.widen f
-    unless same64 w f.toFloatExact do
+    unless same64 w (CRMath.widenModel f) do
       bad := bad + 1
       if bad ≤ 10 then IO.println s!"MISMATCH widen {hexN 8 x.toUInt64}"
     let m := w.toBits + ((1 : UInt64) <<< 28)
     for b in [w.toBits, m - 1, m, m + 1] do
       let d := Float.ofBits b
-      unless same32 (CRMath.narrow d) d.toFloat32RN do
+      unless same32 (CRMath.narrow d) (CRMath.narrowModel d) do
         bad := bad + 1
         if bad ≤ 10 then IO.println s!"MISMATCH narrow {hexN 16 b}"
   let mut st : UInt64 := 0x9e3779b97f4a7c15 + blk.toUInt64
   for _ in [0:1 <<< 12] do
     st := lcg st
     let d := Float.ofBits st
-    unless same32 (CRMath.narrow d) d.toFloat32RN do
+    unless same32 (CRMath.narrow d) (CRMath.narrowModel d) do
       bad := bad + 1
       if bad ≤ 10 then IO.println s!"MISMATCH narrow {hexN 16 st}"
   return bad

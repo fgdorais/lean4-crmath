@@ -4,7 +4,7 @@ Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import Batteries.Util.HexFloat
+meta import CRMath.Util.HexFloat
 public import CRMath.Util.Convert
 
 /-!
@@ -67,13 +67,13 @@ namespace CRMath.Asinf
     let z2 := xs * xs
     narrow (xs + (xs * z2) * poly12 z2 c1)
   else if ax == 0x7e55688a then
-    Float32.copySign hexf32!"0x1.75b8a2p-1" x + Float32.copySign hexf32!"0x1p-26" x
+    CRMath.copySign32 hexf32!"0x1.75b8a2p-1" x + CRMath.copySign32 hexf32!"0x1p-26" x
   else if ax == 0x7e107434 then
-    Float32.copySign hexf32!"0x1.1f4b64p-1" x + Float32.copySign hexf32!"0x1p-26" x
+    CRMath.copySign32 hexf32!"0x1.1f4b64p-1" x + CRMath.copySign32 hexf32!"0x1p-26" x
   else
     let z := 1.0 - xs.abs
     let s := z.sqrt
-    narrow (Float.copySign (pi2 - s * poly12 z c2) xs)
+    narrow (CRMath.copySign (pi2 - s * poly12 z c2) xs)
 
 end CRMath.Asinf
 

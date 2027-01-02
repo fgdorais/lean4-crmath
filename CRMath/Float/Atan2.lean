@@ -4,7 +4,7 @@ Dorais. Released under the MIT license; see the file LICENSE-CORE-MATH.
 -/
 module
 
-meta import Batteries.Util.HexFloat
+meta import CRMath.Util.HexFloat
 public import CRMath.Util.Convert
 public import CRMath.Util.DoubleDouble
 public import CRMath.Util.TInt
@@ -104,11 +104,11 @@ namespace CRMath.Atan2
     if aiy > inf || aix > inf then y0 + x0
     else if aiy == inf && aix == inf then
       if ux >>> 63 == 0 then
-        Float.copySign hexf!"0x1.921fb54442d18p-1" y0 + Float.copySign hexf!"0x1p-55" y0
-      else Float.copySign hexf!"0x1.2d97c7f3321d2p+1" y0 + Float.copySign hexf!"0x1p-54" y0
+        CRMath.copySign hexf!"0x1.921fb54442d18p-1" y0 + CRMath.copySign hexf!"0x1p-55" y0
+      else CRMath.copySign hexf!"0x1.2d97c7f3321d2p+1" y0 + CRMath.copySign hexf!"0x1p-54" y0
     else if aix == inf then
-      if x0 < 0.0 then Float.copySign piH y0 + Float.copySign piL y0 else Float.copySign 0.0 y0
-    else Float.copySign pi2H y0 + Float.copySign pi2L y0
+      if x0 < 0.0 then CRMath.copySign piH y0 + CRMath.copySign piL y0 else CRMath.copySign 0.0 y0
+    else CRMath.copySign pi2H y0 + CRMath.copySign pi2L y0
   else if aiy == 0 || aix == 0 then
     if aiy == 0 && aix == 0 then
       if ux == 0 then y0 else if uy == 0 then piH + piL else -piH - piL
